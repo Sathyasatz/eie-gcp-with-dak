@@ -1,4 +1,4 @@
-# GitHub Pages site (published from the root of main).
+# GitHub Pages site (published from the /docs folder of main).
 title: EIE on GCP
 description: GCP data engineering with Data Agent Kit. Pipeline as Prompt, Prompt as Pipeline.
 baseurl: "/eie-gcp-with-dak"
