@@ -223,6 +223,102 @@ table.out th { font-size: 0.74rem; font-family: var(--font-mono); text-transform
 .docs a b { font-size: 0.95rem; } .docs a span { font-size: 0.84rem; color: var(--muted); }
 footer { margin-top: 56px; padding: 22px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.86rem; }
 
+/* POC 1 */
+:root { --bronze: #9A5A2C; --bronze-soft: #F6ECE3; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bronze: #D58D5C; --bronze-soft: #33231A; } }
+:root[data-theme="dark"] { --bronze: #D58D5C; --bronze-soft: #33231A; }
+.hero-cards { grid-template-columns: repeat(4, 1fr); }
+.ba { display: grid; grid-template-columns: 1fr auto 1.15fr; gap: 16px; align-items: center; }
+.ba-src { display: grid; gap: 8px; }
+.ba-item { border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 10px 12px; display: grid; gap: 1px; }
+.ba-item .k { font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.ba-item small { color: var(--muted); font-size: 0.82rem; }
+.ba-mid { display: grid; justify-items: center; text-align: center; gap: 2px; color: var(--muted); font-size: 0.82rem; }
+.ba-mid b { font-family: var(--font-display); color: var(--ink); font-size: 1rem; }
+.ba-mid .big { font-size: 2rem; line-height: 1; color: var(--bronze); }
+.ba-mid .big.v { display: none; }
+.ba-ds { border: 2px solid var(--bronze); border-radius: 14px; padding: 22px 12px 12px; display: grid; gap: 8px; position: relative; background: var(--bronze-soft); }
+.ba-ds > .lbl { position: absolute; top: -11px; left: 12px; background: var(--surface); padding: 0 8px; font-family: var(--font-mono); font-size: 0.72rem; color: var(--bronze); text-transform: uppercase; letter-spacing: .06em; border-radius: 4px; }
+.tbl { font: inherit; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 8px 10px; cursor: pointer; }
+.tbl:hover, .tbl.on { border-color: var(--bronze); }
+.tbl.on { box-shadow: 0 0 0 3px color-mix(in srgb, var(--bronze) 20%, transparent); }
+.tbl b { font-family: var(--font-display); }
+.tbl small { color: var(--muted); font-size: 0.78rem; display: block; }
+.explorer { display: grid; grid-template-columns: 1fr 0.95fr 1.35fr; gap: 14px; margin-top: 6px; }
+.ex-col { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.ex-h { font-family: var(--font-mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.how { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: how; }
+.how li { counter-increment: how; display: grid; grid-template-columns: 24px 1fr; gap: 8px; font-size: 0.9rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.how li::before { content: counter(how); width: 22px; height: 22px; border-radius: 50%; background: var(--bronze); color: #fff; font-family: var(--font-mono); font-size: 0.74rem; display: grid; place-items: center; }
+.cols { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 0.82rem; }
+.cols .tname { font-family: var(--font-mono); font-size: 0.8rem; padding: 8px 10px; background: var(--surface-2); border-bottom: 1px solid var(--line); font-weight: 500; }
+.cols .row { display: grid; grid-template-columns: minmax(0, 1fr) 82px minmax(0, 1.25fr); gap: 8px; padding: 5px 10px; border-bottom: 1px solid var(--line); align-items: baseline; }
+.cols .row:last-child { border-bottom: 0; }
+.cols .row .c { font-family: var(--font-mono); overflow-wrap: anywhere; }
+.cols .row .ty { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
+.cols .row .v { overflow-wrap: anywhere; color: var(--muted); }
+.cols .row.audit { background: var(--bronze-soft); }
+.cols .row.audit .c { color: var(--bronze); }
+.keyline { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); }
+.keyline i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; border: 1px solid var(--line); background: var(--surface); }
+.keyline i.a { background: var(--bronze-soft); border-color: var(--bronze); }
+.ex-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; align-items: start; }
+.newcheck { border-left: 4px solid var(--bronze); background: var(--surface-2); border-radius: 0 10px 10px 0; padding: 10px 14px; font-size: 0.92rem; display: grid; gap: 4px; }
+.newcheck b { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--bronze); }
+details.sql summary { cursor: pointer; font-size: 0.9rem; color: var(--accent); margin-bottom: 8px; }
+.why { font-size: 0.88rem; color: var(--muted); }
+.timeline { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 6px 0 14px; }
+.tl { font: inherit; border: 0; background: transparent; color: var(--muted); cursor: pointer; display: grid; justify-items: center; gap: 6px; font-size: 0.76rem; text-align: center; padding: 0 2px; position: relative; }
+.tl .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); z-index: 1; }
+.tl::before { content: ""; position: absolute; top: 6px; left: -50%; width: 100%; height: 2px; background: var(--line); }
+.tl:first-child::before { display: none; }
+.tl.past .dot { background: var(--bronze); border-color: var(--bronze); }
+.tl.past::before { background: var(--bronze); }
+.tl.cur { color: var(--ink); font-weight: 500; }
+.tl.cur .dot { box-shadow: 0 0 0 4px color-mix(in srgb, var(--bronze) 25%, transparent); }
+.counters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.counter { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface-2); display: grid; gap: 2px; transition: border-color .3s, background .3s; }
+.counter.bump { border-color: var(--bronze); background: var(--bronze-soft); }
+.counter code { font-size: 0.78rem; color: var(--muted); }
+.counter .num { font-family: var(--font-display); font-size: 2rem; line-height: 1.1; }
+.counter .src { font-size: 0.78rem; color: var(--muted); }
+.delta { justify-self: start; font-family: var(--font-mono); font-size: 0.78rem; border-radius: 999px; padding: 1px 9px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); }
+.delta.plus { background: var(--ok-soft); border-color: transparent; color: var(--ok); font-weight: 600; }
+.sim-log { margin-top: 14px; display: grid; gap: 8px; }
+.sim-log .head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sim-log .head h3 { font-size: 1.1rem; }
+.badge-tag { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: .05em; padding: 2px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.badge-tag.idem { background: var(--ok-soft); color: var(--ok); }
+.badge-tag.inc { background: var(--bronze-soft); color: var(--bronze); }
+.reasons { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.reasons li { display: grid; grid-template-columns: 150px 1fr; gap: 10px; font-size: 0.9rem; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.reasons li code { color: var(--bronze); }
+.rules4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.rule { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--bronze); border-radius: 12px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.rule h3 { font-size: 1.05rem; }
+.rule p { font-size: 0.9rem; color: var(--muted); }
+.prompt-box { display: grid; gap: 10px; }
+.prompt-box .bubble { font-size: 0.95rem; }
+.check { border-left: 3px solid var(--ok); background: var(--ok-soft); padding: 10px 14px; border-radius: 0 10px 10px 0; font-size: 0.9rem; }
+.check b { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; color: var(--ok); display: block; letter-spacing: .05em; margin-bottom: 2px; }
+#promptSteps li button { grid-template-columns: auto 1fr; }
+.mile.now { border-top: 4px solid var(--bronze); } .mile.now .st { color: var(--bronze); }
+@media (max-width: 980px) {
+  .hero-cards { grid-template-columns: repeat(2, 1fr); }
+  .explorer { grid-template-columns: 1fr 1fr; }
+  .explorer .ex-col:last-child { grid-column: 1 / -1; }
+  .rules4, .counters { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 760px) {
+  .ba { grid-template-columns: 1fr; }
+  .ba-mid .big.h { display: none; } .ba-mid .big.v { display: block; }
+  .explorer, .ex-foot, .rules4 { grid-template-columns: 1fr; }
+  .timeline .tl span.lab { font-size: 0.68rem; }
+  .reasons li { grid-template-columns: 1fr; gap: 2px; }
+  .cols .row { grid-template-columns: minmax(0, 1fr) 70px; }
+  .cols .row .v { grid-column: 1 / -1; }
+}
+
 /* Responsive */
 @media (max-width: 980px) {
   .facts { grid-template-columns: repeat(3, 1fr); }
@@ -256,6 +352,7 @@ footer { margin-top: 56px; padding: 22px 0 40px; border-top: 1px solid var(--lin
       <a href="#dak">Data Agent Kit</a>
       <a href="#gcp">GCP in brief</a>
       <a href="#problem">The problem</a>
+      <a href="#poc1">POC 1</a>
       <a href="#roadmap">Roadmap</a>
       <a href="story.html">Docs</a>
     </nav>
@@ -273,6 +370,7 @@ footer { margin-top: 56px; padding: 22px 0 40px; border-top: 1px solid var(--lin
       <a class="hero-card" href="#dak"><span class="num">01</span><b>What is Data Agent Kit?</b><span>The plugin that lets an AI agent build on GCP</span></a>
       <a class="hero-card" href="#gcp"><span class="num">02</span><b>GCP in brief</b><span>Every data service, as stations in a kitchen</span></a>
       <a class="hero-card" href="#problem"><span class="num">03</span><b>The problem</b><span>Three HR systems, one question nobody can answer fast</span></a>
+      <a class="hero-card" href="#poc1"><span class="num">04</span><b>POC 1 · Bronze</b><span>Three sources copied into one place, safely</span></a>
     </div>
   </section>
 
@@ -464,16 +562,131 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
     </div>
   </section>
 
-  <!-- ===================== 4. ROADMAP ===================== -->
+  <!-- ===================== 4. POC 1 ===================== -->
+  <section class="block" id="poc1">
+    <div class="sec-head">
+      <span class="tag">04 · POC 1 · Consolidate</span>
+      <h2>Three sources, one place, untouched: the Bronze layer</h2>
+      <p>POC 1 copies the HR database, the badge files and the policy PDF into one BigQuery dataset, <code>bronze_hr</code>. Nothing is cleaned or changed. Every load picks up only what's new, and running it twice never duplicates anything. The agent builds it all from plain-language prompts.</p>
+    </div>
+
+    <div class="card">
+      <h3>Before and after</h3>
+      <p class="sub" style="margin-bottom:14px">Three formats in three places become four tables in one dataset that a single SQL query can see. Click a table to see how it's made.</p>
+      <div class="ba">
+        <div class="ba-src">
+          <div class="ba-item"><span class="k">Cloud SQL · structured</span><b>employees, departments</b><small>200 + 8 rows in database hris</small></div>
+          <div class="ba-item"><span class="k">Cloud Storage · semi-structured</span><b>badge/ · 30 JSON files</b><small>5,820 lines, one per swipe</small></div>
+          <div class="ba-item"><span class="k">Cloud Storage · unstructured</span><b>policy/ · 1 PDF</b><small>2 pages, 7 sections</small></div>
+        </div>
+        <div class="ba-mid"><span class="big h">→</span><span class="big v">↓</span><b>4 loads</b><span>built from prompts<br>incremental · re-runnable</span></div>
+        <div class="ba-ds" id="baTables">
+          <span class="lbl">BigQuery · dataset bronze_hr</span>
+          <button class="tbl" data-src="emp"><span><code>hris__employees</code><small>copy of the employees table</small></span><b>200</b></button>
+          <button class="tbl" data-src="dep"><span><code>hris__departments</code><small>copy of the departments table</small></span><b>8</b></button>
+          <button class="tbl" data-src="badge"><span><code>badge__events</code><small>one row per line of the files</small></span><b>5,820</b></button>
+          <button class="tbl" data-src="pdf"><span><code>policy__documents</code><small>the PDF's full text</small></span><b>1</b></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px" id="explorerCard">
+      <h3>From source to Bronze, one source at a time</h3>
+      <div class="seg" role="tablist" id="exTabs" style="margin-top:10px">
+        <button role="tab" class="on" data-src="emp" aria-selected="true">HR · employees</button>
+        <button role="tab" data-src="dep" aria-selected="false">HR · departments</button>
+        <button role="tab" data-src="badge" aria-selected="false">Badge JSON files</button>
+        <button role="tab" data-src="pdf" aria-selected="false">Policy PDF</button>
+      </div>
+      <div class="explorer">
+        <div class="ex-col"><span class="ex-h">1 · In the source</span><div id="exSrc"></div></div>
+        <div class="ex-col"><span class="ex-h">2 · How it gets in</span><ol class="how" id="exHow"></ol></div>
+        <div class="ex-col"><span class="ex-h">3 · In Bronze</span><div id="exBronze"></div>
+          <div class="keyline"><span><i></i>copied from the source, unchanged</span><span><i class="a"></i>added by the load (audit)</span></div>
+        </div>
+      </div>
+      <div class="ex-foot">
+        <div class="stack" style="gap:10px">
+          <div class="newcheck" id="exNew"></div>
+          <p class="why" id="exWhy"></p>
+        </div>
+        <details class="sql"><summary>Show the load SQL (a sketch: the agent writes the real one)</summary><pre class="term" id="exSql"></pre></details>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>Watch the loads run: incremental and idempotent</h3>
+      <p class="sub">Click <b>Next</b> to step through two days. The same four load scripts run every time. What changes is what they find new.</p>
+      <div class="timeline" id="simTl"></div>
+      <div class="controls">
+        <button class="btn primary" id="simNext">Next ›</button>
+        <button class="btn" id="simPrev">‹ Back</button>
+        <button class="btn" id="simReset">Reset</button>
+      </div>
+      <div class="counters" id="simCounters"></div>
+      <div class="sim-log" id="simLog" aria-live="polite"></div>
+    </div>
+
+    <div class="rules4" style="margin-top:16px">
+      <div class="rule"><h3>An exact copy</h3><p>Values and types as the source sent them. Duplicates, odd formats and gaps stay <b>on purpose</b>: Bronze is the evidence, and cleaning is POC 2's job.</p></div>
+      <div class="rule"><h3>Append-only history</h3><p>Nothing is updated or deleted. When E1043 moves department, Bronze gets a second row for E1043. Silver picks the latest later.</p></div>
+      <div class="rule"><h3>Every row says where it came from</h3><p><code>_source</code>, <code>_source_file</code>, <code>_loaded_at</code> and <code>_batch_id</code> on every row, so any number traces back to its file or table and its run.</p></div>
+      <div class="rule"><h3>Built as code, safely</h3><p>One saved SQL script per source in git. Every query dry-run first with its cost shown. Read-only database user. Every resource labelled.</p></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>How Data Agent Kit builds it: the prompts</h3>
+      <p class="sub" style="margin-bottom:12px">Each step is one plain-language prompt. The agent shows a plan, you approve, it builds and checks. Click a step to read the prompt.</p>
+      <div class="player">
+        <div><ol class="steps" id="promptSteps"></ol></div>
+        <div class="detail prompt-box" id="promptDetail" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="compare" style="margin-top:16px">
+      <div class="card needed">
+        <h3>What POC 1 will prove</h3>
+        <ul class="ticks">
+          <li><b>Consolidated</b>: three kinds of source in one dataset, queryable together</li>
+          <li><b>Faithful</b>: every source count equals its Bronze count; values unchanged</li>
+          <li><b>Idempotent</b>: running any load again adds 0 rows</li>
+          <li><b>Incremental</b>: after the sources change, only the 4 changed employee rows and the 13 new badge lines arrive</li>
+          <li><b>Fast, with a human in charge</b>: time, prompts and every intervention recorded</li>
+        </ul>
+      </div>
+      <div class="card today">
+        <h3>Not in POC 1</h3>
+        <ul class="ticks">
+          <li>Cleaning, matching or applying the policy (that's POC 2)</li>
+          <li>A daily schedule: loads run on demand; a schedule is a one-time setting, optional at the end</li>
+          <li>Rows deleted in the HR database (needs change data capture)</li>
+          <li>A badge file re-sent with the same name but new content</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>The payoff: one query across all three sources</h3>
+      <p class="sub" style="margin-bottom:10px">Before POC 1 this needed three exports and a spreadsheet. After it, it's one SQL statement.</p>
+<pre class="term"><span class="c">-- Karan's October swipes, with his department, straight from Bronze</span>
+SELECT e.first_name, d.name AS department, b.event_type, b.event_ts, b.office
+FROM   bronze_hr.badge__events     b
+JOIN   bronze_hr.hris__employees   e ON e.badge_id      = b.badge_id
+JOIN   bronze_hr.hris__departments d ON d.department_id = e.department_id
+WHERE  b.badge_id = <span class="y">'B7844'</span>;</pre>
+    </div>
+  </section>
+
+  <!-- ===================== 5. ROADMAP ===================== -->
   <section class="block" id="roadmap">
     <div class="sec-head">
-      <span class="tag">04 · Roadmap</span>
+      <span class="tag">05 · Roadmap</span>
       <h2>How we'll solve it with Data Agent Kit</h2>
       <p>Two proofs of concept, each run as a short series of plain-language prompts. The detail pages are coming as each POC runs.</p>
     </div>
     <div class="road">
       <div class="mile done"><span class="st">✓ Done · 29 Nov 2026</span><h3>Source systems live</h3><p class="sub">The three "islands" built in our sandbox project, with a least-privilege identity for the agent.</p></div>
-      <div class="mile todo"><span class="st">To do · coming soon</span><h3>POC 1 · Consolidate</h3><p class="sub">Copy all three sources, untouched, into one place in BigQuery. Incremental, and safe to re-run.</p></div>
+      <div class="mile now"><span class="st">Designed · runs next</span><h3>POC 1 · Consolidate</h3><p class="sub">Copy all three sources, untouched, into one place in BigQuery. Incremental, and safe to re-run. <a href="#poc1">See how it works</a>.</p></div>
       <div class="mile todo"><span class="st">To do · coming soon</span><h3>POC 2 · Transform</h3><p class="sub">Clean, match and apply the policy with dbt: Bronze → Silver → Gold. The answer HR asked for.</p></div>
       <div class="mile later"><span class="st">Later</span><h3>Production</h3><p class="sub">Scheduling, change data capture, infrastructure as code, CI/CD.</p></div>
     </div>
@@ -481,8 +694,8 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
     <div class="docs">
       <a href="01-data-agent-kit.html"><b>Data Agent Kit, in depth</b><span>Cost, setup, strengths and limits</span></a>
       <a href="02-gcp-data-services.html"><b>GCP data services, explained</b><span>Every stage, with analogies</span></a>
-      <a href="story.html"><b>The full story, as text</b><span>Problem, needs and approach</span></a>
       <a href="03-poc-plan.html"><b>POC plan</b><span>Both POCs, step by step</span></a>
+      <a href="06-poc1-prompts.html"><b>POC 1 prompts</b><span>Every prompt, with what to check</span></a>
       <a href="05-standards.html"><b>Standards</b><span>Naming, layers, security, cost</span></a>
       <a href="poc-flow.html"><b>Interactive POC flow</b><span>Click through every step and table</span></a>
     </div>
@@ -794,6 +1007,206 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
   function showNeed(v) { document.getElementById("needPane").innerHTML = needViews[v]; }
   wireTabs("needTabs", "v", showNeed); showNeed("today");
 
+  /* ---------- 4. POC 1 ---------- */
+  var AUD = "2026-12-01 05:42:10 UTC", BATCH = "b-20261201-01";
+  var sources = {
+    emp: {
+      src: "<div class='ba-item'><span class='k'>Cloud SQL · hris.employees</span><b>200 rows</b><small>PostgreSQL table, the HR system of record</small></div>" +
+           "<div class='record'>employee_id  E1155\nbadge_id     B7844\nfirst_name   Karan\nlast_name    Pillai\nemail        karan.pillai@example.com\ndepartment   D04\nhire_date    2023-08-30\nstatus       active\nupdated_at   2026-10-10 11:53:57</div>",
+      how: ["BigQuery connects to Cloud SQL through <code>hr-ops-conn</code>, as the read-only user <code>bq_reader</code>",
+            "<code>EXTERNAL_QUERY</code> sends a PostgreSQL <code>SELECT</code> that runs <b>inside Cloud SQL</b> (a federated query)",
+            "Only rows with <code>updated_at</code> at or after the newest one already in Bronze come back",
+            "One <code>INSERT</code> adds them, skipping any version already there, and stamps the audit columns"],
+      table: "bronze_hr.hris__employees",
+      cols: [["employee_id", "STRING", "E1155"], ["badge_id", "STRING", "B7844"], ["first_name", "STRING", "Karan"], ["last_name", "STRING", "Pillai"],
+             ["email", "STRING", "karan.pillai@example.com"], ["department_id", "STRING", "D04"], ["hire_date", "DATE", "2023-08-30"],
+             ["employment_status", "STRING", "active"], ["updated_at", "DATETIME", "2026-10-10 11:53:57"],
+             ["_source", "STRING", "cloudsql:hris.employees", 1], ["_loaded_at", "TIMESTAMP", AUD, 1], ["_batch_id", "STRING", BATCH, 1]],
+      newc: "Watermark: rows whose <code>updated_at</code> is at or after the newest <code>updated_at</code> already in Bronze. Guard: never insert an (<code>employee_id</code>, <code>updated_at</code>) pair that's already there.",
+      why: "Same columns, same values, same types as the source. 200 rows after the first run; 204 after the incremental test, because a changed employee gets a new row and the old one stays.",
+      sql: "-- watermark = MAX(updated_at) already in Bronze (or 1900-01-01 on the first run),\n-- built into the inner query with EXECUTE IMMEDIATE\nINSERT INTO bronze_hr.hris__employees\nSELECT s.*,\n       'cloudsql:hris.employees' AS _source,\n       CURRENT_TIMESTAMP()       AS _loaded_at,\n       @batch_id                 AS _batch_id\nFROM EXTERNAL_QUERY('asia-south1.hr-ops-conn',\n  'SELECT * FROM employees WHERE updated_at >= <watermark>') AS s\nWHERE NOT EXISTS (\n  SELECT 1 FROM bronze_hr.hris__employees b\n  WHERE b.employee_id = s.employee_id\n    AND b.updated_at  = s.updated_at);"
+    },
+    dep: {
+      src: "<div class='ba-item'><span class='k'>Cloud SQL · hris.departments</span><b>8 rows</b><small>Names and the office each department sits in</small></div>" +
+           "<div class='record'>department_id    D04\nname             Sales\noffice_location  Bengaluru\nupdated_at       2026-10-02 11:20:00</div>",
+      how: ["Same connection, <code>hr-ops-conn</code>, read-only",
+            "<code>EXTERNAL_QUERY</code> reads the departments table inside Cloud SQL",
+            "Only rows changed since the last load come back (<code>updated_at</code> watermark)",
+            "One <code>INSERT</code> adds them with the audit columns"],
+      table: "bronze_hr.hris__departments",
+      cols: [["department_id", "STRING", "D04"], ["name", "STRING", "Sales"], ["office_location", "STRING", "Bengaluru"], ["updated_at", "DATETIME", "2026-10-02 11:20:00"],
+             ["_source", "STRING", "cloudsql:hris.departments", 1], ["_loaded_at", "TIMESTAMP", AUD, 1], ["_batch_id", "STRING", BATCH, 1]],
+      newc: "Same pattern as employees: the <code>updated_at</code> watermark plus a guard on (<code>department_id</code>, <code>updated_at</code>).",
+      why: "A small reference table, copied exactly, including any odd spelling or spacing in the names. Silver tidies those later.",
+      sql: "INSERT INTO bronze_hr.hris__departments\nSELECT s.*,\n       'cloudsql:hris.departments' AS _source,\n       CURRENT_TIMESTAMP()         AS _loaded_at,\n       @batch_id                   AS _batch_id\nFROM EXTERNAL_QUERY('asia-south1.hr-ops-conn',\n  'SELECT * FROM departments WHERE updated_at >= <watermark>') AS s\nWHERE NOT EXISTS (\n  SELECT 1 FROM bronze_hr.hris__departments b\n  WHERE b.department_id = s.department_id\n    AND b.updated_at    = s.updated_at);"
+    },
+    badge: {
+      src: "<div class='ba-item'><span class='k'>Cloud Storage · badge/dt=YYYY-MM-DD/</span><b>30 files · 5,820 lines</b><small>One JSON line per swipe, one file per day</small></div>" +
+           "<div class='record'>{\"event_id\":\"ev-100001\",\n \"badge_id\":\"B7844\",\n \"event_type\":\"IN\",\n \"event_ts\":\"2026-10-01T08:15:30+05:30\",\n \"office\":\"BLR-1\"}</div>",
+      how: ["An <b>external table</b>, <code>ext_badge_files</code>, lets BigQuery read the files where they sit: a window, not a copy",
+            "Each line is read as text and its fields pulled out <b>as text</b>, so nothing is guessed or converted",
+            "BigQuery's <code>_FILE_NAME</code> tells us which file each line came from",
+            "One <code>INSERT</code> copies the lines of files <b>not loaded before</b>"],
+      table: "bronze_hr.badge__events",
+      cols: [["event_id", "STRING", "ev-100001"], ["badge_id", "STRING", "B7844"], ["event_type", "STRING", "IN"], ["event_ts", "STRING", "2026-10-01T08:15:30+05:30"],
+             ["office", "STRING", "BLR-1"], ["_raw", "JSON", "the original line, untouched", 1],
+             ["_source_file", "STRING", "gs://eie-gcp-raw/badge/dt=2026-10-01/events.jsonl", 1], ["_source", "STRING", "gcs:badge", 1],
+             ["_loaded_at", "TIMESTAMP", AUD, 1], ["_batch_id", "STRING", BATCH, 1]],
+      newc: "A file is new if its path isn't in <code>_source_file</code> yet. So a file that lands late, say 29 Oct arriving on 2 Nov, is still picked up.",
+      why: "Why text, not timestamps? The time formats aren't all the same, so letting BigQuery convert them would fail or silently change some. Silver parses them properly. Repeated lines from the source stay too: Bronze records what was sent.",
+      sql: "INSERT INTO bronze_hr.badge__events\nSELECT JSON_VALUE(line, '$.event_id')   AS event_id,\n       JSON_VALUE(line, '$.badge_id')   AS badge_id,\n       JSON_VALUE(line, '$.event_type') AS event_type,\n       JSON_VALUE(line, '$.event_ts')   AS event_ts,\n       JSON_VALUE(line, '$.office')     AS office,\n       SAFE.PARSE_JSON(line)            AS _raw,\n       _FILE_NAME                       AS _source_file,\n       'gcs:badge'                      AS _source,\n       CURRENT_TIMESTAMP()              AS _loaded_at,\n       @batch_id                        AS _batch_id\nFROM bronze_hr.ext_badge_files          -- each line as one text column\nWHERE _FILE_NAME NOT IN (\n  SELECT DISTINCT _source_file FROM bronze_hr.badge__events);"
+    },
+    pdf: {
+      src: "<div class='ba-item'><span class='k'>Cloud Storage · policy/</span><b>attendance_policy_v3.pdf</b><small>2 pages, 7 sections, about 6.6 KB</small></div>" +
+           "<div class='record'>HR-POL-007 · Attendance and Leave Policy · v3\n2.1  Attend the office a minimum of\n     three (3) days per week …\n2.3  An arrival is late when the first\n     badge-in is after 09:30 IST …</div>",
+      how: ["An <b>object table</b>, <code>ext_policy_files</code>, lets BigQuery see the PDF: its name, size and content hash",
+            "A <b>remote model</b>, <code>gemini</code>, makes Google's Gemini (on Vertex AI) callable from SQL through <code>lake-conn</code>",
+            "Gemini reads the PDF and returns its <b>full text</b> with section numbers: not a summary",
+            "One <code>INSERT</code> adds a row only if this file's hash is new, so Gemini isn't even called on a re-run"],
+      table: "bronze_hr.policy__documents",
+      cols: [["uri", "STRING", "gs://eie-gcp-raw/policy/attendance_policy_v3.pdf"], ["content_hash", "STRING", "md5 of the file"], ["size_bytes", "INT64", "about 6,600"],
+             ["content_text", "STRING", "HR-POL-007 … 2.1 … 2.3 … (both pages, in full)"], ["extracted_by", "STRING", "the Gemini model used", 1],
+             ["_source", "STRING", "gcs:policy", 1], ["_loaded_at", "TIMESTAMP", AUD, 1], ["_batch_id", "STRING", BATCH, 1]],
+      newc: "A version is new if its (<code>uri</code>, <code>content_hash</code>) pair isn't in Bronze yet. If HR uploads v4, a second row appears and v3 stays.",
+      why: "BigQuery can't read a PDF by itself, so Gemini turns it into text inside SQL, with no extra service. AI can paraphrase, so a person compares the text with the PDF before it's trusted.",
+      sql: "INSERT INTO bronze_hr.policy__documents\nSELECT uri, md5_hash AS content_hash, size AS size_bytes,\n       ml_generate_text_llm_result AS content_text,\n       'gemini' AS extracted_by, 'gcs:policy' AS _source,\n       CURRENT_TIMESTAMP() AS _loaded_at, @batch_id AS _batch_id\nFROM ML.GENERATE_TEXT(\n  MODEL bronze_hr.gemini,\n  (SELECT * FROM bronze_hr.ext_policy_files f\n   WHERE NOT EXISTS (SELECT 1 FROM bronze_hr.policy__documents d\n                     WHERE d.uri = f.uri AND d.content_hash = f.md5_hash)),\n  STRUCT('Return the full text of this document. Keep every section number.' AS prompt,\n         TRUE AS flatten_json_output));"
+    }
+  };
+  var exTabs = document.getElementById("exTabs").querySelectorAll("button");
+  var baBtns = document.getElementById("baTables").querySelectorAll(".tbl");
+  function showSource(key) {
+    var s = sources[key];
+    document.getElementById("exSrc").innerHTML = s.src;
+    document.getElementById("exHow").innerHTML = s.how.map(function (h) { return "<li><span>" + h + "</span></li>"; }).join("");
+    document.getElementById("exBronze").innerHTML = "<div class='cols'><div class='tname'>" + s.table + "</div>" +
+      s.cols.map(function (c) {
+        return "<div class='row" + (c[3] ? " audit" : "") + "'><span class='c'>" + c[0] + "</span><span class='ty'>" + c[1] + "</span><span class='v'>" + esc(c[2]) + "</span></div>";
+      }).join("") + "</div>";
+    document.getElementById("exNew").innerHTML = "<b>What's new next time?</b><span>" + s.newc + "</span>";
+    document.getElementById("exWhy").innerHTML = s.why;
+    document.getElementById("exSql").textContent = s.sql;
+    Array.prototype.forEach.call(exTabs, function (b) { var on = b.dataset.src === key; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+    Array.prototype.forEach.call(baBtns, function (b) { b.classList.toggle("on", b.dataset.src === key); });
+  }
+  Array.prototype.forEach.call(exTabs, function (b) { b.addEventListener("click", function () { showSource(b.dataset.src); }); });
+  Array.prototype.forEach.call(baBtns, function (b) {
+    b.addEventListener("click", function () {
+      showSource(b.dataset.src);
+      document.getElementById("explorerCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+  showSource("emp");
+
+  /* Run simulator */
+  var simTables = ["hris__employees", "hris__departments", "badge__events", "policy__documents"];
+  var sim = [
+    { lab: "Start", title: "Bronze is empty", tag: "", deltas: null, totals: [0, 0, 0, 0],
+      src: ["200 rows", "8 rows", "30 files", "1 PDF"],
+      reasons: ["The sources are ready: 200 employees, 8 departments, 30 badge files and 1 PDF.", "", "", ""], note: "Nothing has been copied yet. Click Next to run the four loads for the first time." },
+    { lab: "Day 1 · run", title: "Day 1: the first run", tag: "first load", deltas: [200, 8, 5820, 1], totals: [200, 8, 5820, 1],
+      src: ["200 rows", "8 rows", "30 files", "1 PDF"],
+      reasons: ["No watermark yet, so every row qualifies.", "No watermark yet, so every row qualifies.", "None of the 30 file paths is in Bronze yet: every line is copied.", "This file's hash hasn't been seen: Gemini extracts the full text."],
+      note: "The same scripts that will run every day do the full load. There's no separate 'initial load' job." },
+    { lab: "Day 1 · again", title: "Day 1: run it again", tag: "idempotent", deltas: [0, 0, 0, 0], totals: [200, 8, 5820, 1],
+      src: ["200 rows", "8 rows", "30 files", "1 PDF"],
+      reasons: ["Rows at the watermark come back, but the guard sees they're already in Bronze.", "Same: already there, so skipped.", "All 30 paths are already in _source_file.", "Same hash: skipped, and Gemini isn't called."],
+      note: "Running a load twice changes nothing. That's what makes a failed or repeated run safe to retry." },
+    { lab: "Sources change", title: "Day 2: the sources change", tag: "no load yet", deltas: null, totals: [200, 8, 5820, 1],
+      src: ["203 rows (3 new, 1 changed)", "8 rows", "31 files", "1 PDF"],
+      reasons: ["HR adds 3 new hires (E1201–E1203) and moves E1043 to department D05.", "No change.", "The badge system drops a new file: dt=2026-10-31, 13 lines.", "No change."],
+      note: "Bronze doesn't change by itself. It changes only when a load runs." },
+    { lab: "Day 2 · run", title: "Day 2: the next run", tag: "incremental", deltas: [4, 0, 13, 0], totals: [204, 8, 5833, 1],
+      src: ["203 rows", "8 rows", "31 files", "1 PDF"],
+      reasons: ["3 new rows and a new version of E1043 have updated_at after the watermark. E1043 now has 2 rows in Bronze: history kept.", "Nothing newer than the watermark.", "One path not seen before, dt=2026-10-31: its 13 lines are copied.", "Same hash: skipped."],
+      note: "Only the changes travel. The agent has to find these 4 + 13 rows on its own in the real test (step 1.8b)." },
+    { lab: "Day 2 · again", title: "Day 2: run it again", tag: "idempotent", deltas: [0, 0, 0, 0], totals: [204, 8, 5833, 1],
+      src: ["203 rows", "8 rows", "31 files", "1 PDF"],
+      reasons: ["Already loaded: skipped.", "Already loaded: skipped.", "All 31 paths known.", "Same hash: skipped."],
+      note: "Final Bronze: 204 · 8 · 5,833 · 1. Every source row, file and version is accounted for, which is what reconciliation (step 1.8a) checks." }
+  ];
+  var si = 0, tlEl = document.getElementById("simTl");
+  sim.forEach(function (s, k) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "tl";
+    b.innerHTML = "<span class='dot'></span><span class='lab'>" + esc(s.lab) + "</span>";
+    b.addEventListener("click", function () { showSim(k); });
+    tlEl.appendChild(b);
+  });
+  function fmt(n) { return n.toLocaleString("en-US"); }
+  function showSim(k) {
+    si = Math.max(0, Math.min(sim.length - 1, k));
+    var s = sim[si];
+    Array.prototype.forEach.call(tlEl.children, function (b, n) { b.classList.toggle("past", n <= si); b.classList.toggle("cur", n === si); });
+    document.getElementById("simCounters").innerHTML = simTables.map(function (t, n) {
+      var d = s.deltas ? s.deltas[n] : null;
+      var deltaHtml = d === null ? "<span class='delta'>no load</span>" : "<span class='delta" + (d > 0 ? " plus" : "") + "'>+" + fmt(d) + "</span>";
+      return "<div class='counter" + (d > 0 ? " bump" : "") + "'><code>" + t + "</code><span class='num'>" + fmt(s.totals[n]) + "</span>" + deltaHtml + "<span class='src'>source: " + esc(s.src[n]) + "</span></div>";
+    }).join("");
+    var tagCls = s.tag === "idempotent" ? " idem" : (s.tag === "incremental" ? " inc" : "");
+    document.getElementById("simLog").innerHTML =
+      "<div class='head'><h3>" + esc(s.title) + "</h3>" + (s.tag ? "<span class='badge-tag" + tagCls + "'>" + esc(s.tag) + "</span>" : "") + "</div>" +
+      "<ul class='reasons'>" + simTables.map(function (t, n) { return s.reasons[n] ? "<li><code>" + t + "</code><span>" + esc(s.reasons[n]) + "</span></li>" : ""; }).join("") + "</ul>" +
+      "<p class='sub'>" + esc(s.note) + "</p>";
+    document.getElementById("simNext").disabled = si === sim.length - 1;
+    document.getElementById("simPrev").disabled = si === 0;
+  }
+  document.getElementById("simNext").addEventListener("click", function () { showSim(si + 1); });
+  document.getElementById("simPrev").addEventListener("click", function () { showSim(si - 1); });
+  document.getElementById("simReset").addEventListener("click", function () { showSim(0); });
+  showSim(0);
+
+  /* Prompts */
+  var prompts = [
+    { id: "1.0", t: "Check everything is ready", who: "Agent looks, changes nothing",
+      p: "Before we start, can you check everything's ready? Tell me which GCP project and account you're using, whether you're acting as the dak-pipeline service account, and which Data Agent Kit tools you can reach. Then check the sources are there: the hris database in Cloud SQL with its two tables, and the badge files and policy PDF in the raw bucket. Just look, don't change anything, and tell me if anything's missing.",
+      c: "8 departments, 200 employees, 30 badge folders, 1 PDF, and nothing reported missing." },
+    { id: "1.1", t: "Write down the requirement", who: "You, with the agent's help",
+      p: "Help me write down what this POC is for. In the end we want to answer one question: which employees didn't meet the attendance policy last month, and why. HR leads will look at it once a month, and our Decision Copilot will use it too. Data should load daily. Everything is synthetic, but treat names and emails as personal data. Put it in records/requirements.md. Half a page is plenty.",
+      c: "It reads like your requirement, not the agent's guess." },
+    { id: "1.3", t: "Get to know the sources", who: "Agent profiles",
+      p: "I'd like to understand the source data before we copy anything. Look at the two Cloud SQL tables, the badge files and the policy PDF where they are, and tell me what you find: how much data there is, what the columns look like, what could serve as a key, nulls, duplicates, odd formats, anything that looks like personal data, and how well the badge events match up with employees. Write it up in records/source_inventory.md and finish with a list of data quality problems, each with a count.",
+      c: "Count the problems it found, then compare with the answer key afterwards." },
+    { id: "1.4", t: "Design Bronze before building it", who: "Agent drafts, you decide",
+      p: "Now let's design the Bronze layer before we build anything. For each source, tell me which table it lands in, what the columns and types will be, how a load finds new data next time, and how we make sure that running it twice never duplicates anything. Think through what happens if a load fails halfway, or if a change arrives late. Put it in records/design.md, and don't create anything yet: I want to review it first.",
+      c: "Push back on anything that changes source values, auto-detects file types, or can't prove a re-run adds nothing." },
+    { id: "1.5a", t: "Set up BigQuery", who: "Agent builds, you approve",
+      p: "The design looks good. Please set up BigQuery for it: the three datasets, a connection to the Cloud SQL database using the read-only bq_reader user, and a connection we can use for the files and for Gemini. Ask me for the bq_reader password when you need it, and don't save it anywhere. Keep the commands in pipeline/ingest/00_setup_bigquery.sh so we can rebuild all this later. When you're done, prove the Cloud SQL connection works by counting the employees through it.",
+      c: "Datasets and connections exist with labels; the count through the connection is 200." },
+    { id: "1.5b", t: "HR database into Bronze", who: "Agent builds and proves",
+      p: "Let's bring the HR database into Bronze. I want one script per table that I can run at any time. The first run copies everything; after that, a run only picks up rows that changed since last time (use updated_at), and running it twice in a row must never add duplicates. Keep the values exactly as they are in the source. Run it, then run it again straight away so we can see the second run adds nothing.",
+      c: "200 employees and 8 departments; the second run adds 0." },
+    { id: "1.6", t: "Badge files into Bronze", who: "Agent builds and proves",
+      p: "Next, the badge files. Load every daily file into Bronze exactly as it is. Keep every field as text, plus the original line, because the timestamps aren't consistent and we'll sort that out in Silver later. Remember which file each row came from, so a later run only loads files we haven't seen. If there are duplicates inside the files, leave them: that's how the source sent them. Run it twice to show the second run does nothing.",
+      c: "5,820 rows from 30 distinct files; the second run adds 0; no cleaning." },
+    { id: "1.7", t: "Policy PDF into Bronze", who: "Agent builds; you check the text",
+      p: "Now the policy PDF. I want its full text in Bronze: not a summary, the whole thing with its section numbers, extracted with Gemini through BigQuery. Keep track of which version of the file we've already read, so running it again doesn't add it twice but a changed PDF would come in. Show me the text when you're done; I'll compare it with the PDF myself. If BigQuery can't do the extraction, stop and tell me why before you try anything else.",
+      c: "Both pages there, sections 2.1 to 2.5 intact; a re-run adds 0." },
+    { id: "1.8a", t: "Prove Bronze matches", who: "Agent reconciles",
+      p: "Can you prove Bronze matches the sources? Compare the counts table by table, file by file, and for the PDF. Then run all four loads again and show me that none of them adds anything. Write it up in records/reconciliation.md.",
+      c: "Every line matches, and every re-run adds 0." },
+    { id: "1.8b", t: "Test the incremental loads", who: "You change the sources; the agent finds what changed",
+      p: "I've just changed some things in the sources. Run all the loads again and tell me exactly what came in, and why each row qualified. Then run them once more to show nothing else arrives. Add an “Incremental test” section to records/reconciliation.md.",
+      c: "On its own: 4 employee rows, 13 badge rows from 31 October, nothing else; the final re-run adds 0." },
+    { id: "1.9", t: "Wrap up for the architects", who: "Agent drafts, you review",
+      p: "Let's wrap up POC 1. Write a one-page summary for our architects in records/poc1-summary.md: what we built, the Bronze tables with their row counts, how each source loads incrementally and stays safe to re-run, what we proved, and what we'd still need for production. Then suggest what I should write in the evidence log for today.",
+      c: "A page you'd be happy to show." }
+  ];
+  var pList = document.getElementById("promptSteps"), pDetail = document.getElementById("promptDetail");
+  function showPrompt(k) {
+    var p = prompts[k];
+    Array.prototype.forEach.call(pList.querySelectorAll("button"), function (b, n) { b.classList.toggle("on", n === k); });
+    pDetail.innerHTML = "<span class='who'>Step " + p.id + " · " + esc(p.who) + "</span><h3>" + esc(p.t) + "</h3>" +
+      "<div class='bubble'><span class='who'>You type</span>" + esc(p.p) + "</div>" +
+      "<div class='check'><b>What to check</b>" + esc(p.c) + "</div>";
+  }
+  prompts.forEach(function (p, k) {
+    var li = document.createElement("li");
+    li.innerHTML = "<button type='button'><span class='n' style='width:auto;min-width:26px;padding:0 6px;border-radius:13px'>" + p.id + "</span><span><span class='t'>" + esc(p.t) + "</span><span class='w'>" + esc(p.who) + "</span></span></button>";
+    li.firstChild.addEventListener("click", function () { showPrompt(k); });
+    pList.appendChild(li);
+  });
+  showPrompt(0);
+
   /* ---------- Active section in the nav ---------- */
   var navLinks = document.querySelectorAll(".nav a[href^='#']");
   if ("IntersectionObserver" in window) {
@@ -804,7 +1217,7 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
         }
       });
     }, { rootMargin: "-40% 0px -55% 0px" });
-    ["dak", "gcp", "problem", "roadmap"].forEach(function (id) { io.observe(document.getElementById(id)); });
+    ["dak", "gcp", "problem", "poc1", "roadmap"].forEach(function (id) { io.observe(document.getElementById(id)); });
   }
 })();
 </script>
