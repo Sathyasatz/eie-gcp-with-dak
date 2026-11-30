@@ -198,8 +198,8 @@ section.block { padding: 48px 0 8px; }
 .today { border-top: 4px solid var(--warn); }
 .needed { border-top: 4px solid var(--ok); }
 .ticks { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
-.ticks li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: 0.94rem; }
-.ticks li::before { content: "✕"; color: var(--warn); font-weight: 600; }
+.ticks li { display: block; position: relative; padding-left: 28px; font-size: 0.94rem; line-height: 1.5; }
+.ticks li::before { content: "✕"; color: var(--warn); font-weight: 600; position: absolute; left: 2px; top: 0; }
 .needed .ticks li::before { content: "✓"; color: var(--ok); }
 table.out { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 12px; }
 table.out th, table.out td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -301,7 +301,51 @@ details.sql summary { cursor: pointer; font-size: 0.9rem; color: var(--accent); 
 .prompt-box .bubble { font-size: 0.95rem; }
 .check { border-left: 3px solid var(--ok); background: var(--ok-soft); padding: 10px 14px; border-radius: 0 10px 10px 0; font-size: 0.9rem; }
 .check b { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; color: var(--ok); display: block; letter-spacing: .05em; margin-bottom: 2px; }
-#promptSteps li button { grid-template-columns: auto 1fr; }
+/* Step-by-step flow: You vs Data Agent Kit */
+.loop { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 18px; }
+.loop .lp { border-radius: 10px; padding: 7px 12px; font-size: 0.86rem; border: 1px solid var(--line); background: var(--surface-2); display: grid; line-height: 1.3; }
+.loop .lp small { font-family: var(--font-mono); font-size: 0.66rem; text-transform: uppercase; letter-spacing: .06em; }
+.loop .lp.you { border-color: var(--you); background: var(--you-soft); } .loop .lp.you small { color: var(--you); }
+.loop .lp.dak { border-color: var(--agent); background: var(--agent-soft); } .loop .lp.dak small { color: var(--agent); }
+.loop .lp.gate { border-color: var(--gold); background: var(--gold-soft); } .loop .lp.gate small { color: var(--gold); }
+.loop i { color: var(--muted); font-style: normal; }
+.stepbar { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; }
+.sb { font: inherit; flex: none; text-align: left; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 10px; padding: 6px 10px; cursor: pointer; display: grid; gap: 0; min-width: 96px; }
+.sb b { font-family: var(--font-mono); font-size: 0.8rem; color: var(--bronze); }
+.sb span { font-size: 0.78rem; color: var(--muted); line-height: 1.25; }
+.sb.on { border-color: var(--bronze); background: var(--bronze-soft); }
+.sb.on span { color: var(--ink); }
+.step-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 0 12px; }
+.step-head h3 { font-size: 1.2rem; }
+.lanes { display: grid; grid-template-columns: 1fr 1fr; column-gap: 44px; row-gap: 10px; position: relative; }
+.lanes::before { content: ""; position: absolute; top: 34px; bottom: 6px; left: 50%; width: 2px; margin-left: -1px; background: repeating-linear-gradient(180deg, var(--line) 0 6px, transparent 6px 11px); }
+.lane-h { font-family: var(--font-mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: .08em; padding: 6px 10px; border-radius: 8px; text-align: center; font-weight: 500; }
+.lane-h.you { background: var(--you-soft); color: var(--you); } .lane-h.dak { background: var(--agent-soft); color: var(--agent); }
+.ln { border: 1px solid var(--line); border-left-width: 4px; border-radius: 10px; padding: 10px 12px 10px 14px; background: var(--surface); display: grid; gap: 6px; position: relative; font-size: 0.9rem; }
+.ln.you { grid-column: 1; border-left-color: var(--you); }
+.ln.dak { grid-column: 2; border-left-color: var(--agent); }
+.ln.gate { border-left-color: var(--gold); background: var(--gold-soft); }
+.ln.ok { border-left-color: var(--ok); background: var(--ok-soft); }
+.ln .lt { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.ln .o { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--ink); color: var(--surface); font-size: 0.72rem; flex: none; }
+.ln.you::after, .ln.dak::after { content: ""; position: absolute; top: 20px; width: 22px; height: 2px; background: var(--line); }
+.ln.you::after { right: -24px; } .ln.dak::after { left: -26px; }
+.ln .quote { font-style: italic; }
+.ln ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+.tools { display: grid; gap: 4px; }
+.tools div { display: grid; grid-template-columns: 150px 1fr; gap: 8px; font-size: 0.84rem; background: var(--surface-2); border-radius: 6px; padding: 5px 8px; }
+.tools b { font-family: var(--font-mono); font-size: 0.76rem; color: var(--agent); font-weight: 500; }
+.arts { display: flex; flex-wrap: wrap; gap: 6px; }
+.arts code { background: var(--bronze-soft); color: var(--bronze); border: 1px solid color-mix(in srgb, var(--bronze) 35%, transparent); padding: 2px 8px; border-radius: 6px; }
+.skill-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.skill-chips code { background: var(--agent-soft); border: 1px solid color-mix(in srgb, var(--agent) 35%, transparent); padding: 2px 8px; border-radius: 6px; }
+@media (max-width: 760px) {
+  .lanes { grid-template-columns: 1fr; }
+  .lanes::before, .lane-h, .ln::after { display: none; }
+  .ln.you, .ln.dak { grid-column: 1; }
+  .ln.dak { margin-left: 18px; }
+  .tools div { grid-template-columns: 1fr; gap: 0; }
+}
 .mile.now { border-top: 4px solid var(--bronze); } .mile.now .st { color: var(--bronze); }
 @media (max-width: 980px) {
   .hero-cards { grid-template-columns: repeat(2, 1fr); }
@@ -635,12 +679,25 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
     </div>
 
     <div class="card" style="margin-top:16px">
-      <h3>How Data Agent Kit builds it: the prompts</h3>
-      <p class="sub" style="margin-bottom:12px">Each step is one plain-language prompt. The agent shows a plan, you approve, it builds and checks. Click a step to read the prompt.</p>
-      <div class="player">
-        <div><ol class="steps" id="promptSteps"></ol></div>
-        <div class="detail prompt-box" id="promptDetail" aria-live="polite"></div>
+      <h3>How Data Agent Kit builds it, step by step</h3>
+      <p class="sub">Every step runs the same loop. You stay in charge of the decisions; DAK does the building.</p>
+      <div class="loop" aria-label="The loop every step follows">
+        <span class="lp you"><small>You</small>Type the prompt</span><i>→</i>
+        <span class="lp dak"><small>DAK</small>Reads its skills</span><i>→</i>
+        <span class="lp dak"><small>DAK</small>Shows a plan</span><i>→</i>
+        <span class="lp gate"><small>You</small>Approve or correct</span><i>→</i>
+        <span class="lp dak"><small>DAK</small>Acts with its tools</span><i>→</i>
+        <span class="lp dak"><small>DAK</small>Produces and reports</span><i>→</i>
+        <span class="lp you"><small>You</small>Check the result</span>
       </div>
+      <div class="controls" style="margin-bottom:8px">
+        <button class="btn" id="flowPrev" aria-label="Previous step">‹ Back</button>
+        <button class="btn primary" id="flowNext" aria-label="Next step">Next step ›</button>
+        <span class="sub">or pick a step:</span>
+      </div>
+      <div class="stepbar" id="stepBar" role="tablist" aria-label="POC 1 steps"></div>
+      <div id="flowView" aria-live="polite"></div>
+      <p class="note" style="margin-top:12px">Skills and tools shown are the ones the agent typically uses for that step. The real run records its actual calls in the evidence log.</p>
     </div>
 
     <div class="compare" style="margin-top:16px">
@@ -1191,21 +1248,95 @@ WHERE  b.badge_id = <span class="y">'B7844'</span>;</pre>
       p: "Let's wrap up POC 1. Write a one-page summary for our architects in records/poc1-summary.md: what we built, the Bronze tables with their row counts, how each source loads incrementally and stays safe to re-run, what we proved, and what we'd still need for production. Then suggest what I should write in the evidence log for today.",
       c: "A page you'd be happy to show." }
   ];
-  var pList = document.getElementById("promptSteps"), pDetail = document.getElementById("promptDetail");
-  function showPrompt(k) {
-    var p = prompts[k];
-    Array.prototype.forEach.call(pList.querySelectorAll("button"), function (b, n) { b.classList.toggle("on", n === k); });
-    pDetail.innerHTML = "<span class='who'>Step " + p.id + " · " + esc(p.who) + "</span><h3>" + esc(p.t) + "</h3>" +
-      "<div class='bubble'><span class='who'>You type</span>" + esc(p.p) + "</div>" +
-      "<div class='check'><b>What to check</b>" + esc(p.c) + "</div>";
-  }
+  var flows = {
+    "1.0": { skills: ["dak-setup", "discover-assets"],
+      plan: ["Read the active project, account and impersonation", "List which DAK tool servers respond", "Count the rows in both HR tables", "List the badge folders and the policy file"],
+      gate: "Nothing to approve: this step only reads.",
+      acts: [["gcloud", "config: project eie-gcp, acting as dak-pipeline"], ["Cloud SQL tools", "count rows in departments and employees"], ["Cloud Storage tools", "list badge/ and policy/ in eie-gcp-raw"], ["BigQuery tools", "list datasets (none yet)"]],
+      arts: ["readiness report on screen"], result: "8 departments · 200 employees · 30 badge folders · 1 PDF · nothing missing" },
+    "1.1": { skills: [], noskill: "No DAK skill needed: this is writing, not building.",
+      plan: ["Draft the business question, the audience, freshness and privacy rules"],
+      gate: "Edit the draft until it says what you mean.",
+      acts: [["file", "write records/requirements.md"]],
+      arts: ["records/requirements.md"], result: "Half a page, in your words" },
+    "1.3": { skills: ["discover-assets", "curate-context", "schema-mapping"],
+      plan: ["Profile each HR table: counts, keys, nulls, distinct values", "Read every badge file: formats, repeats, unknown badges", "Match badge IDs against employees", "Note anything that looks like personal data"],
+      gate: "The plan only reads: approve the queries.",
+      acts: [["Cloud SQL tools", "profiling SELECTs on employees and departments"], ["Cloud Storage tools", "read the 30 badge files and the PDF's details"], ["BigQuery tools", "dry-run, then query the files where they sit"], ["file", "write records/source_inventory.md"]],
+      arts: ["records/source_inventory.md"], result: "A numbered list of data problems, each with a count" },
+    "1.4": { skills: ["gcp-pipeline-resource-provisioning", "bigquery-optimization", "accidental-data-loss-prevention"],
+      plan: ["One Bronze table per source, named by the standards", "Columns and types: database types kept, file fields as text plus the raw line", "How each load spots new data", "The duplicate guard; what happens on failure or late data"],
+      gate: "Your judgement step. Correct anything that changes values or can't prove a re-run adds nothing.",
+      acts: [["file", "write records/design.md"], ["GCP", "nothing created yet"]],
+      arts: ["records/design.md"], result: "A design you've read and agreed" },
+    "1.5a": { skills: ["gcp-pipeline-resource-provisioning", "enforcing-resource-attribution"],
+      plan: ["Datasets bronze_hr, silver_hr, gold_hr in asia-south1, labelled", "Connection hr-ops-conn to Cloud SQL as bq_reader", "Connection lake-conn for the files and Gemini, with its permissions", "Save every command to a setup script"],
+      gate: "Approve, then type the bq_reader password when asked. It is never saved.",
+      acts: [["BigQuery tools / bq", "create 3 datasets with labels"], ["bq", "create connection hr-ops-conn (Cloud SQL)"], ["bq", "create connection lake-conn (files and Gemini)"], ["gcloud", "grant the connections the roles they need"], ["BigQuery tools", "count employees through the connection: 200"]],
+      arts: ["bronze_hr", "silver_hr", "gold_hr", "hr-ops-conn", "lake-conn", "pipeline/ingest/00_setup_bigquery.sh"], result: "Connection works: 200 employees counted through it" },
+    "1.5b": { skills: ["gcp-data-pipelines", "bigquery-optimization"],
+      plan: ["One load script per table", "Only rows at or after the updated_at watermark", "A guard so a version is never inserted twice", "Audit columns on every row; then run twice"],
+      gate: "Approve the SQL after seeing its dry-run cost.",
+      acts: [["BigQuery tools", "dry-run both loads: cost reported"], ["BigQuery tools", "load employees: +200"], ["BigQuery tools", "load departments: +8"], ["BigQuery tools", "run both again: +0, +0"]],
+      arts: ["bronze_hr.hris__employees", "bronze_hr.hris__departments", "pipeline/ingest/hris__employees.sql", "pipeline/ingest/hris__departments.sql"], result: "200 + 8 rows; the second run adds 0" },
+    "1.6": { skills: ["google-cloud-storage-basics", "bigquery-optimization"],
+      plan: ["An external table over badge/, every field read as text", "Keep the original line and the file name on each row", "Load only files not loaded before", "Run twice"],
+      gate: "Approve; push back if it tries to convert the timestamps.",
+      acts: [["BigQuery tools", "create external table ext_badge_files"], ["BigQuery tools", "dry-run, then load: +5,820 from 30 files"], ["BigQuery tools", "run again: +0"]],
+      arts: ["bronze_hr.ext_badge_files", "bronze_hr.badge__events", "pipeline/ingest/badge__events.sql"], result: "5,820 rows from 30 files; nothing cleaned; the second run adds 0" },
+    "1.7": { skills: ["bigquery-ai-ml"],
+      plan: ["An object table so BigQuery can see the PDF", "A remote model so SQL can call Gemini", "Extract the full text; load only a new file version", "Show the text for checking"],
+      gate: "Approve. If BigQuery can't extract, the agent stops and tells you why.",
+      acts: [["BigQuery tools", "create object table ext_policy_files"], ["BigQuery tools", "create remote model gemini"], ["BigQuery tools", "extract with Gemini: +1 row"], ["BigQuery tools", "run again: +0, Gemini not called"]],
+      arts: ["bronze_hr.ext_policy_files", "bronze_hr.gemini", "bronze_hr.policy__documents", "pipeline/ingest/policy__documents.sql"], result: "The PDF's full text, both pages, in one row" },
+    "1.8a": { skills: [], noskill: "No special skill: counting and comparing.",
+      plan: ["Count each source and its Bronze table", "Compare file by file for the badges", "Run all four loads again"],
+      gate: "Approve the checks.",
+      acts: [["Cloud SQL tools", "count the source rows"], ["Cloud Storage tools", "count files and lines"], ["BigQuery tools", "count Bronze by table and by file"], ["BigQuery tools", "re-run all 4 loads: +0 each"]],
+      arts: ["records/reconciliation.md"], result: "Every count matches; every re-run adds 0" },
+    "1.8b": { pre: "First you change the sources yourself: 3 new hires, 1 transfer, and a new day of badge files. You don't tell the agent what changed.",
+      skills: ["gcp-data-pipelines"],
+      plan: ["Run all four loads", "Explain why each new row qualified", "Run them again"],
+      gate: "Approve the run.",
+      acts: [["BigQuery tools", "employees: +4 (3 new, E1043's new version)"], ["BigQuery tools", "badges: +13 from dt=2026-10-31"], ["BigQuery tools", "departments and policy: +0"], ["BigQuery tools", "run again: +0"]],
+      arts: ["“Incremental test” in records/reconciliation.md"], result: "It found exactly the 4 + 13 changes on its own" },
+    "1.9": { skills: [], noskill: "No special skill: summarising.",
+      plan: ["What was built, with row counts", "How each load stays incremental and safe", "What was proved, and what production still needs"],
+      gate: "Review the draft before it goes to the architects.",
+      acts: [["BigQuery tools", "final counts"], ["file", "write records/poc1-summary.md"]],
+      arts: ["records/poc1-summary.md", "evidence-log row"], result: "A one-page summary for the architects" }
+  };
+  var stepBar = document.getElementById("stepBar"), flowView = document.getElementById("flowView"), fi = 0;
   prompts.forEach(function (p, k) {
-    var li = document.createElement("li");
-    li.innerHTML = "<button type='button'><span class='n' style='width:auto;min-width:26px;padding:0 6px;border-radius:13px'>" + p.id + "</span><span><span class='t'>" + esc(p.t) + "</span><span class='w'>" + esc(p.who) + "</span></span></button>";
-    li.firstChild.addEventListener("click", function () { showPrompt(k); });
-    pList.appendChild(li);
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "sb"; b.setAttribute("role", "tab");
+    b.innerHTML = "<b>" + p.id + "</b><span>" + esc(p.t) + "</span>";
+    b.addEventListener("click", function () { showFlow(k); });
+    stepBar.appendChild(b);
   });
-  showPrompt(0);
+  function lane(side, cls, n, title, body) {
+    return "<div class='ln " + side + (cls ? " " + cls : "") + "' style='grid-row:" + (n + 1) + "'><span class='lt'><span class='o'>" + n + "</span>" + title + "</span>" + body + "</div>";
+  }
+  function showFlow(k) {
+    fi = Math.max(0, Math.min(prompts.length - 1, k));
+    var p = prompts[fi], f = flows[p.id], n = 0, h = "";
+    Array.prototype.forEach.call(stepBar.children, function (b, m) { b.classList.toggle("on", m === fi); b.setAttribute("aria-selected", m === fi ? "true" : "false"); });
+    h += "<div class='lane-h you'>You</div><div class='lane-h dak'>Data Agent Kit</div>";
+    if (f.pre) h += lane("you", "gate", ++n, "Before the prompt", "<span>" + esc(f.pre) + "</span>");
+    h += lane("you", "", ++n, "You type", "<span class='quote'>“" + esc(p.p) + "”</span>");
+    h += lane("dak", "", ++n, "Reads skills", f.skills.length ? "<div class='skill-chips'>" + f.skills.map(function (s) { return "<code>" + s + "</code>"; }).join("") + "</div>" : "<span class='sub'>" + esc(f.noskill) + "</span>");
+    h += lane("dak", "", ++n, "Shows a plan", "<ul>" + f.plan.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>");
+    h += lane("you", "gate", ++n, "You approve or correct", "<span>" + esc(f.gate) + "</span>");
+    h += lane("dak", "", ++n, "Acts with its tools", "<div class='tools'>" + f.acts.map(function (a) { return "<div><b>" + esc(a[0]) + "</b><span>" + esc(a[1]) + "</span></div>"; }).join("") + "</div>");
+    h += lane("dak", "", ++n, "Produces", "<div class='arts'>" + f.arts.map(function (a) { return "<code>" + esc(a) + "</code>"; }).join("") + "</div><span class='sub'>" + esc(f.result) + "</span>");
+    h += lane("you", "ok", ++n, "You check", "<span>" + esc(p.c) + "</span>");
+    flowView.innerHTML = "<div class='step-head'><span class='badge-tag inc'>Step " + p.id + "</span><h3>" + esc(p.t) + "</h3><span class='sub'>" + esc(p.who) + "</span></div><div class='lanes'>" + h + "</div>";
+    document.getElementById("flowPrev").disabled = fi === 0;
+    document.getElementById("flowNext").disabled = fi === prompts.length - 1;
+  }
+  document.getElementById("flowPrev").addEventListener("click", function () { showFlow(fi - 1); });
+  document.getElementById("flowNext").addEventListener("click", function () { showFlow(fi + 1); });
+  showFlow(0);
 
   /* ---------- Active section in the nav ---------- */
   var navLinks = document.querySelectorAll(".nav a[href^='#']");
