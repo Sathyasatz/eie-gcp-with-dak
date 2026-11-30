@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EIE on GCP</title>
-<meta name="description" content="GCP data engineering with Google's Data Agent Kit: what DAK is, GCP in brief, and the HR attendance problem we are solving.">
+<meta name="description" content="GCP data engineering with Google's Data Agent Kit: what DAK is, GCP in brief, and the HR attendance use case the POCs take on.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -173,7 +173,7 @@ section.block { padding: 48px 0 8px; }
 .svc-detail .cell b { display: block; font-size: 0.74rem; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 4px; }
 .svc-detail .name { font-family: var(--font-display); font-size: 1.3rem; }
 
-/* Problem */
+/* Use case */
 .story { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; align-items: stretch; }
 .question { font-family: var(--font-display); font-size: clamp(1.3rem, 2.6vw, 1.7rem); line-height: 1.2; border-left: 4px solid var(--gold); padding-left: 14px; margin: 12px 0; }
 .mini-facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -182,7 +182,7 @@ section.block { padding: 48px 0 8px; }
 .mini-facts span { font-size: 0.85rem; color: var(--muted); }
 .islands { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 8px 0 16px; }
 .island { background: var(--surface); border: 2px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 8px; align-content: start; position: relative; transition: border-color .2s, box-shadow .2s, opacity .2s; }
-.island.lit { border-color: var(--warn); box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn) 15%, transparent); }
+.island.lit { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent); }
 .islands.playing .island:not(.lit) { opacity: .5; }
 .island .kicker { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .island h3 { font-size: 1.1rem; }
@@ -191,9 +191,9 @@ section.block { padding: 48px 0 8px; }
 .record mark { background: var(--gold-soft); color: inherit; border-radius: 3px; padding: 0 2px; }
 .record mark.t { background: var(--warn-soft); }
 .pins { display: flex; gap: 4px; position: absolute; top: -12px; right: 12px; }
-.pin { width: 24px; height: 24px; border-radius: 50%; background: var(--warn); color: #fff; font-family: var(--font-mono); font-size: 0.76rem; display: grid; place-items: center; transform: scale(0); transition: transform .2s; }
+.pin { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--bg); font-family: var(--font-mono); font-size: 0.76rem; display: grid; place-items: center; transform: scale(0); transition: transform .2s; }
 .pin.show { transform: scale(1); }
-.pain .detail { border-left: 4px solid var(--warn); }
+.case .detail { border-left: 4px solid var(--accent); }
 .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .today { border-top: 4px solid var(--warn); }
 .needed { border-top: 4px solid var(--ok); }
@@ -358,7 +358,7 @@ details.oneprompt summary { cursor: pointer; font-weight: 500; color: var(--acce
     <nav class="nav" aria-label="Sections">
       <a href="#dak">Data Agent Kit</a>
       <a href="#gcp">GCP in brief</a>
-      <a href="#problem">The problem</a>
+      <a href="#usecase">The use case</a>
       <a href="#poc1">POC 1</a>
       <a href="#roadmap">Roadmap</a>
       <a href="story.html">Docs</a>
@@ -372,11 +372,11 @@ details.oneprompt summary { cursor: pointer; font-weight: 500; color: var(--acce
   <section class="hero">
     <div class="eyebrow">EIE Pitcrew · Google Cloud · 2027</div>
     <h1>Data engineering, <em>by prompt</em>.</h1>
-    <p class="lead">How fast can one engineer go from scattered sources to trusted, business-ready data on Google Cloud, when an AI agent does the build work and the engineer decides? We're finding out with Google's <b>Data Agent Kit</b> and a real-world HR problem.</p>
+    <p class="lead">How fast can one engineer go from scattered sources to trusted, business-ready data on Google Cloud, when an AI agent does the build work and the engineer decides? We're finding out with Google's <b>Data Agent Kit</b> and a real-world HR use case.</p>
     <div class="hero-cards">
       <a class="hero-card" href="#dak"><span class="num">01</span><b>What is Data Agent Kit?</b><span>The plugin that lets an AI agent build on GCP</span></a>
       <a class="hero-card" href="#gcp"><span class="num">02</span><b>GCP in brief</b><span>Every data service, as stations in a kitchen</span></a>
-      <a class="hero-card" href="#problem"><span class="num">03</span><b>The problem</b><span>Three HR systems, one question nobody can answer fast</span></a>
+      <a class="hero-card" href="#usecase"><span class="num">03</span><b>The use case</b><span>Three HR systems, one question to answer</span></a>
       <a class="hero-card" href="#poc1"><span class="num">04</span><b>POC 1 · Bronze</b><span>Three sources copied into one place, safely</span></a>
     </div>
   </section>
@@ -478,12 +478,12 @@ details.oneprompt summary { cursor: pointer; font-weight: 500; color: var(--acce
     </div>
   </section>
 
-  <!-- ===================== 3. PROBLEM ===================== -->
-  <section class="block" id="problem">
+  <!-- ===================== 3. USE CASE ===================== -->
+  <section class="block" id="usecase">
     <div class="sec-head">
-      <span class="tag">03 · The problem</span>
-      <h2>One simple question. Three systems. No fast answer.</h2>
-      <p>The company and data are synthetic, but the problem is one every HR team with a hybrid-work policy has.</p>
+      <span class="tag">03 · The use case</span>
+      <h2>One question, three systems: the case we chose</h2>
+      <p>The company and data are synthetic. The case is one every HR team with a hybrid-work policy will recognise, and it exercises every part of a real pipeline, which is why we picked it for the POC.</p>
     </div>
 
     <div class="story">
@@ -501,9 +501,9 @@ details.oneprompt summary { cursor: pointer; font-weight: 500; color: var(--acce
       </div>
     </div>
 
-    <div class="card pain" style="margin-top:16px">
-      <h3>HR operations today: the facts live on three islands</h3>
-      <p class="sub">Follow one person, <b>Karan Pillai</b>, across the three systems. Then press <b>Try to answer it</b> to see where it breaks.</p>
+    <div class="card case" style="margin-top:16px">
+      <h3>HR operations: the facts sit in three systems</h3>
+      <p class="sub">Follow one person, <b>Karan Pillai</b>, across the three systems. Then press <b>Walk through it</b> to see what the POC has to handle, and which POC handles it.</p>
 
       <div class="islands" id="islands" style="margin-top:18px">
         <div class="island" data-island="hr">
@@ -549,9 +549,9 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
       <div class="player">
         <div>
           <div class="controls">
-            <button class="btn primary" id="painPlay">▶ Try to answer it</button>
-            <button class="btn" id="painPrev" aria-label="Previous problem">‹ Back</button>
-            <button class="btn" id="painNext" aria-label="Next problem">Next ›</button>
+            <button class="btn primary" id="painPlay">▶ Walk through it</button>
+            <button class="btn" id="painPrev" aria-label="Previous step">‹ Back</button>
+            <button class="btn" id="painNext" aria-label="Next step">Next ›</button>
           </div>
           <ol class="steps" id="painSteps"></ol>
         </div>
@@ -958,23 +958,23 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
     stagesEl.parentNode.classList.toggle("only-poc", e.target.checked);
   });
 
-  /* ---------- 3. Problem ---------- */
+  /* ---------- 3. Use case ---------- */
   var islandsEl = document.getElementById("islands");
   var pains = [
-    { who: "All three systems", title: "Three places, three formats", isl: ["hr", "badge", "policy"],
-      text: "A database table, a folder of daily JSON files and a PDF. No single query can see them together, so today someone exports all three into a spreadsheet." },
-    { who: "HR system + badge system", title: "The only link is a badge number", isl: ["hr", "badge"],
-      text: "A swipe says <code>B7844</code>, not Karan. Getting from a swipe to a person, a department and an office takes several joins, and not every swipe or every employee lines up neatly." },
-    { who: "Badge system + policy", title: "Time is tricky", isl: ["badge", "policy", "hr"],
-      text: "Swipes are in local office time (<code>+05:30</code>), HR changes are stamped in UTC, and the policy says <i>late after 09:30 IST</i>. Get the conversion wrong and the wrong people are marked late." },
-    { who: "Policy document", title: "The rules live in prose", isl: ["policy"],
-      text: "“Three days per week”, “after 09:30”, “more than four late arrivals”, and who is in scope, are written for people. When the policy changes, someone rereads the PDF and rebuilds the spreadsheet." },
-    { who: "HR system + badge system", title: "Real exports are messy", isl: ["badge", "hr"],
-      text: "Repeated lines, formats that drift, fields that go missing. Nobody has measured how much, so nobody knows how far to trust the answer. Finding out is the first job of POC 1." },
-    { who: "HR system", title: "It changes all month", isl: ["hr", "badge"],
-      text: "People join, move department and leave mid-month, and a new badge file lands every day. A one-off monthly export is out of date the day after it's made." },
-    { who: "The result", title: "Slow, manual, and impossible to audit", isl: ["hr", "badge", "policy"],
-      text: "A spreadsheet can't show where a number came from, personal data gets copied into files, and the Decision Copilot can't use it at all. HR gets an answer it can't fully trust, once a month, at best." }
+    { who: "Handled in POC 1", title: "Three places, three formats", isl: ["hr", "badge", "policy"],
+      text: "A database table, a folder of daily JSON files and a PDF. POC 1 copies all three, untouched, into one BigQuery dataset so a single query can see them together." },
+    { who: "Handled in POC 2", title: "Link a swipe to a person", isl: ["hr", "badge"],
+      text: "A swipe says <code>B7844</code>, not Karan. Silver matches each swipe to an employee, a department and an office. Anything that doesn't line up is kept aside with a reason, never silently dropped." },
+    { who: "Handled in POC 2", title: "One clock for everything", isl: ["badge", "policy", "hr"],
+      text: "Swipes are in local office time (<code>+05:30</code>), HR changes are stamped in UTC, and the policy says <i>late after 09:30 IST</i>. Silver converts them once, the same way every time." },
+    { who: "Handled in POC 2", title: "Rules as data", isl: ["policy"],
+      text: "“Three days per week”, “after 09:30”, “more than four late arrivals”, and who is in scope. The agent reads them from the PDF, HR approves them, and they're stored as a table. A policy change becomes a data change." },
+    { who: "POC 1 measures, POC 2 handles", title: "Real-world data quality", isl: ["badge", "hr"],
+      text: "Real exports have repeated lines, formats that drift and fields that go missing. POC 1 profiles the sources and counts each issue; Silver in POC 2 deals with them." },
+    { who: "Handled in POC 1", title: "Changes every day", isl: ["hr", "badge"],
+      text: "People join, move department and leave mid-month, and a new badge file lands every day. Every load picks up only what's new, and running it twice adds nothing." },
+    { who: "The outcome", title: "Fast, repeatable and traceable", isl: ["hr", "badge", "policy"],
+      text: "Every number traces back to a source row, personal data stays in BigQuery under least-privilege access, and the same table serves HR leads and the Decision Copilot." }
   ];
   function lightIslands(isl, upto) {
     islandsEl.classList.toggle("playing", isl.length > 0);
@@ -991,11 +991,11 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
   }
   var painDetail = document.getElementById("painDetail");
   makePlayer({
-    list: "painSteps", detail: "painDetail", play: "painPlay", prev: "painPrev", next: "painNext", playLabel: "▶ Try to answer it",
+    list: "painSteps", detail: "painDetail", play: "painPlay", prev: "painPrev", next: "painNext", playLabel: "▶ Walk through it",
     steps: pains, delay: 4600,
     onStep: function (s, i) { lightIslands(s.isl, i); },
     showIntro: function () {
-      painDetail.innerHTML = '<span class="who">The challenge</span><h3>Was Karan compliant in October?</h3><p>You would need his status from the HR system, every swipe for badge <code>B7844</code> from the daily files, and the thresholds from the PDF. Press <b>Try to answer it</b> to walk through what gets in the way.</p>';
+      painDetail.innerHTML = '<span class="who">The case</span><h3>Was Karan compliant in October?</h3><p>Answering it needs his status from the HR system, every swipe for badge <code>B7844</code> from the daily files, and the thresholds from the PDF. Press <b>Walk through it</b> to see what the POC has to handle.</p>';
     }
   });
 
@@ -1003,7 +1003,7 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
   var needViews = {
     today: '<div class="compare" style="margin-top:6px"><div class="card today"><h3>Today: a monthly spreadsheet</h3><ul class="ticks">' +
       '<li>Someone exports three systems by hand, once a month</li><li>Matching and rules applied in formulas, differently each time</li><li>No way to trace a number back to its source</li><li>Names and emails copied into files and email</li><li>The Copilot can\'t use it</li></ul></div>' +
-      '<div class="card"><h3>What it costs</h3><p class="sub" style="margin-top:6px">Days of effort every month, an answer that is already stale when it arrives, and decisions about people based on numbers nobody can check. And every new question starts the whole process again.</p></div></div>',
+      '<div class="card"><h3>Why it makes a good POC</h3><p class="sub" style="margin-top:6px">It covers all three kinds of data (a table, JSON files, a PDF), and it needs incremental loads, matching, time handling and business rules. The answer is easy to check against a known result. That makes it a fair test of how far Data Agent Kit can take a real pipeline.</p></div></div>',
     need: '<div class="compare" style="margin-top:6px"><div class="card needed"><h3>One table, refreshed daily, that shows its working</h3><ul class="ticks">' +
       '<li><b>The answer</b>: compliant yes or no, with the reason, per employee per month</li>' +
       '<li><b>Two audiences</b>: HR leads monthly; the Decision Copilot any time</li>' +
@@ -1179,7 +1179,7 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
         }
       });
     }, { rootMargin: "-40% 0px -55% 0px" });
-    ["dak", "gcp", "problem", "poc1", "roadmap"].forEach(function (id) { io.observe(document.getElementById(id)); });
+    ["dak", "gcp", "usecase", "poc1", "roadmap"].forEach(function (id) { io.observe(document.getElementById(id)); });
   }
 })();
 </script>

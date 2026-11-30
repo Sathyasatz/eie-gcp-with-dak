@@ -78,7 +78,7 @@ It's early November 2026. HR leadership asks a simple question about October:
 
 The company's **Decision Copilot**, an AI assistant for managers, needs to answer the same question on demand.
 
-Simple to ask. Hard to answer, because the facts sit in three different systems.
+Simple to ask. Answering it means bringing together facts from three different systems.
 
 ---
 
@@ -106,21 +106,21 @@ In this project the three systems are **stand-ins for a client's real systems**,
 
 ---
 
-## 4. The problem
+## 4. The use case
 
-Answering the question today means someone exports all three, puts them in a spreadsheet and works it out by hand, every month.
+Today this question is answered by hand: someone exports all three systems into a spreadsheet and works it out, once a month. That makes it a good case for the POC. It covers all three kinds of data, and it needs every step a real pipeline has.
 
-| Problem | Why it hurts |
+| What the case involves | How the POCs handle it |
 |---|---|
-| **Three places, three formats** | A table, a folder of text files and a document. No single query can see them together. |
-| **The link between them is thin** | Swipes carry only a badge ID. Matching a swipe to a person, a department and an office takes several joins, and not every record matches. |
-| **Real data is messy** | Exports repeat lines, formats drift and fields go missing. Nobody has measured how much, so nobody knows how far to trust the result. |
-| **The rules live in prose** | Thresholds such as "3 days a week" and "late after 09:30" sit in a PDF. When the policy changes, someone rereads it and redoes the sheet. |
-| **Time is tricky** | Swipes are in local office time and HR records are in UTC. "Late" depends on getting this right. |
-| **Changes arrive all month** | New hires, transfers and leavers. A monthly snapshot is already out of date. |
-| **No audit trail** | A spreadsheet can't show where a number came from, and personal data gets copied around in files. |
+| **Three places, three formats** | POC 1 copies the table, the JSON files and the PDF, untouched, into one BigQuery dataset. |
+| **Linking a swipe to a person** | POC 2 matches swipes to employees by badge ID. Rows that don't match go to a *quarantine* table with a reason. |
+| **Real-world data quality** | POC 1 profiles the sources and counts each issue; POC 2 handles them in Silver. |
+| **Rules written as prose** | POC 2: the agent proposes the thresholds from the PDF, HR approves them, and they are stored as data. |
+| **Two time zones** | POC 2 converts swipes (IST) and HR records (UTC) to one standard, the same way every time. |
+| **Changes every day** | POC 1 loads incrementally: only what's new, and re-running adds nothing. |
+| **Traceability** | Every Bronze row carries its source and batch; dbt adds tests and lineage in POC 2. |
 
-The result: a slow, manual, unrepeatable answer that HR can't fully trust and the Copilot can't use at all.
+The goal: a fast, repeatable, traceable answer that HR can trust and the Decision Copilot can use.
 
 ---
 
@@ -190,7 +190,7 @@ Two POCs, each run as a short series of plain-language prompts. The engineer app
 
 | The engineer | The agent (Claude Code + Data Agent Kit) |
 |---|---|
-| States the requirement | Profiles the sources and finds the data problems |
+| States the requirement | Profiles the sources and counts the data-quality issues |
 | Approves or corrects every plan and the design | Creates datasets, connections and tables |
 | Approves the policy rules | Writes and runs the load SQL and dbt models |
 | Checks the results against the answer key | Dry-runs every query; reconciles counts; runs tests |
