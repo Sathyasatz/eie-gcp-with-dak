@@ -142,6 +142,39 @@ section.block { padding: 48px 0 8px; }
 .leaves div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 0.9rem; }
 .leaves b { display: block; font-size: 0.74rem; font-family: var(--font-mono); text-transform: uppercase; color: var(--muted); letter-spacing: .05em; margin-bottom: 4px; }
 
+/* Two modes, expanded */
+.defs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 4px 0 18px; }
+.def { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--surface-2); }
+.def.build { border-top: 4px solid var(--agent); }
+.def.ask { border-top: 4px solid var(--you); }
+.def .k { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.def h4 { margin: 4px 0 6px; font-size: 1.08rem; }
+.def .hook { font-size: 0.98rem; margin: 0 0 6px; }
+.def .sub { margin: 0; }
+.eg { margin: 8px 0 0; padding-left: 18px; font-size: 0.9rem; display: grid; gap: 4px; }
+.watch { font-size: 0.86rem; border-left: 3px solid var(--gold); background: var(--gold-soft); padding: 8px 10px; border-radius: 0 8px 8px 0; margin-top: 10px; }
+.mode-h { font-size: 0.82rem; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 22px 0 6px; }
+table.out td:first-child { color: var(--muted); white-space: nowrap; }
+.scen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.scen button { font: inherit; font-size: 0.88rem; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 10px 12px; cursor: pointer; line-height: 1.4; }
+.scen button:hover { border-color: var(--muted); }
+.scen button.on { border-color: var(--accent); background: var(--accent-soft); }
+.scen-out { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-height: 64px; font-size: 0.93rem; }
+.scen-out .tagm { display: inline-block; font-family: var(--font-mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: .05em; padding: 2px 8px; border-radius: 6px; margin-bottom: 6px; }
+.tagm.build { background: var(--agent-soft); color: var(--agent); }
+.tagm.ask { background: var(--you-soft); color: var(--you); }
+.cycle { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: stretch; margin-top: 8px; }
+.cycle > div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 0.88rem; }
+.cycle > div b { display: block; margin-bottom: 2px; }
+.cycle > div.ask { border-left: 4px solid var(--you); }
+.cycle > div.build { border-left: 4px solid var(--agent); }
+.cycle > i { align-self: center; color: var(--muted); font-style: normal; }
+@media (max-width: 760px) {
+  .defs, .scen { grid-template-columns: 1fr; }
+  .cycle { grid-template-columns: 1fr; }
+  .cycle > i { transform: rotate(90deg); justify-self: center; }
+}
+
 /* Skills explorer */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font: inherit; font-size: 0.86rem; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
@@ -430,7 +463,21 @@ details.oneprompt summary { cursor: pointer; font-weight: 500; color: var(--acce
 
     <div class="card" style="margin-top:16px">
       <h3>Two ways to use it</h3>
-      <p class="sub" style="margin-bottom:12px">The same kit, used two ways. One prompt <b>builds</b> a pipeline that keeps running. The other <b>answers</b> a question and leaves nothing behind.</p>
+      <p class="sub" style="margin-bottom:12px">The same kit, the same agent, the same tools. What differs is <b>what you want at the end</b>: something that keeps running, or an answer now.</p>
+      <div class="defs">
+        <div class="def build">
+          <span class="k">Mode 1 · build</span>
+          <h4>Pipeline as Prompt</h4>
+          <p class="hook">The prompt <b>becomes</b> a pipeline.</p>
+          <p class="sub">You describe the result you want. The agent plans, you approve, and it builds real resources and code: datasets, tables, load SQL, dbt models. When the chat ends, the pipeline stays and keeps running.</p>
+        </div>
+        <div class="def ask">
+          <span class="k">Mode 2 · ask</span>
+          <h4>Prompt as Pipeline</h4>
+          <p class="hook">The prompt <b>does the pipeline's job</b>, once.</p>
+          <p class="sub">You ask a question. The agent finds the data, writes a query, dry-runs it, runs it and answers. Nothing is created and nothing keeps running. The next question starts fresh.</p>
+        </div>
+      </div>
       <div class="seg" role="tablist" id="modeTabs">
         <button role="tab" class="on" data-mode="pap" aria-selected="true">Pipeline as Prompt</button>
         <button role="tab" data-mode="pap2" aria-selected="false">Prompt as Pipeline</button>
@@ -439,6 +486,34 @@ details.oneprompt summary { cursor: pointer; font-weight: 500; color: var(--acce
         <div class="mode-pane" id="modePane"></div>
         <div class="mode-pane" id="modeSide"></div>
       </div>
+
+      <p class="mode-h">Side by side</p>
+      <div class="table-scroll"><table class="out" style="margin-top:0">
+        <thead><tr><th></th><th>Pipeline as Prompt</th><th>Prompt as Pipeline</th></tr></thead>
+        <tbody>
+          <tr><td>You give</td><td>A requirement: the result, the rules, the constraints</td><td>A question</td></tr>
+          <tr><td>You get</td><td>Resources and code in git that keep running</td><td>An answer: a number, a table, a chart</td></tr>
+          <tr><td>Runs</td><td>Again and again, on a schedule, without the agent</td><td>Once, while you wait</td></tr>
+          <tr><td>Your role</td><td>Approve the plan and design; check the tests</td><td>Read the query it ran; sanity-check the answer</td></tr>
+          <tr><td>Changes GCP?</td><td>Yes: creates datasets, tables, connections, jobs</td><td>No: read-only queries</td></tr>
+          <tr><td>Repeatable</td><td>Exactly: same code, same result for the same data</td><td>Not guaranteed: ask again and the query may differ</td></tr>
+          <tr><td>Cost</td><td>Build once, then small daily runs</td><td>Pay per question (bytes scanned)</td></tr>
+          <tr><td>Time to value</td><td>Hours to days</td><td>Minutes</td></tr>
+          <tr><td>In this project</td><td>POC 1 (Bronze) and POC 2 (Silver, Gold)</td><td>Profiling the sources; the Decision Copilot asking Gold</td></tr>
+        </tbody>
+      </table></div>
+
+      <p class="mode-h">Which one would you use? Pick a request</p>
+      <div class="scen" id="scen"></div>
+      <div class="scen-out" id="scenOut" aria-live="polite"><span class="sub">Click a request above to see which mode fits, and why.</span></div>
+
+      <p class="mode-h">They work together</p>
+      <div class="cycle">
+        <div class="ask"><b>1 · Explore</b>Prompt as Pipeline. Ask about the raw sources: what's there, how clean it is. Nothing is built yet.</div><i>→</i>
+        <div class="build"><b>2 · Build</b>Pipeline as Prompt. Turn what you learned into Bronze, Silver and Gold that refresh daily. POC 1 and POC 2.</div><i>→</i>
+        <div class="ask"><b>3 · Ask</b>Prompt as Pipeline again, now on trusted Gold tables. HR leads and the Decision Copilot get fast, consistent answers.</div>
+      </div>
+      <p class="note" style="margin-top:10px">Rule of thumb: if you find yourself asking the same question every week, turn it into a pipeline. If you need an answer once, just ask.</p>
     </div>
 
     <div class="two" style="margin-top:16px">
@@ -828,17 +903,53 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
   var modes = {
     pap: {
       prompt: "Consolidate the HR database, the daily badge files and the policy PDF into BigQuery. Load only what's new each time, never duplicate, and keep all the code in the repo.",
-      flow: ["Prompt", "Plan", "You approve", "Build", "Test", "Runs daily"],
-      leaves: [["What's left behind", "Datasets, tables, load SQL and dbt models, all in git"], ["Best for", "Anything you'll need again tomorrow"]],
-      side: '<h3 style="font-size:1.05rem">Pipeline as Prompt</h3><p class="sub">The prompt is the <b>specification</b>. The agent provisions services and builds a pipeline that keeps running without it. This is what POC 1 and POC 2 test: how much of a real build a prompt can carry, and how often the engineer has to step in.</p>'
+      flow: ["Prompt", "Agent profiles", "Plan", "You approve", "Build", "Test", "Runs daily"],
+      leaves: [["Left behind", "Datasets, tables, load SQL and dbt models, all in git"], ["Best for", "Anything you'll need again tomorrow"]],
+      side: '<h3 style="font-size:1.05rem">Pipeline as Prompt: build once, run every day</h3>' +
+        '<p class="sub">The prompt is the <b>specification</b>. DAK\'s skills give the agent Google\'s best practice for the build; its tools let it create the resources and run the SQL. The engineer approves each plan before anything changes. The result keeps running without the agent.</p>' +
+        '<b style="font-size:.9rem">In our HR case</b><ul class="eg">' +
+        '<li>Copy the three sources into <code>bronze_hr</code>, incrementally (POC 1)</li>' +
+        '<li>Build Silver and Gold with dbt: match swipes, apply the rules (POC 2)</li>' +
+        '<li>Schedule the loads to run at 06:00 IST every day (later)</li></ul>' +
+        '<div class="watch"><b>Watch out:</b> the agent\'s plan is only as good as the requirement. Be specific about keys, re-runs and what must not change, and review before approving.</div>'
     },
     pap2: {
       prompt: "Using what's already in BigQuery, how many people badged in at each office each week in October? Don't create anything.",
-      flow: ["Prompt", "Agent writes a query", "Dry-run", "Answer"],
-      leaves: [["What's left behind", "Nothing: no tables, no jobs, no code to maintain"], ["Best for", "One-off and ad-hoc questions, exploration"]],
-      side: '<h3 style="font-size:1.05rem">Prompt as Pipeline</h3><p class="sub">The prompt <b>is</b> the pipeline. The agent reads the data where it already sits and answers in minutes, with nothing provisioned. It works once data is consolidated, which is why POC 1 comes first.</p>'
+      flow: ["Question", "Agent finds the tables", "Writes SQL", "Dry-run", "Runs", "Answer"],
+      leaves: [["Left behind", "Nothing: no tables, no jobs, no code to maintain"], ["Best for", "One-off questions, exploration, checks"]],
+      side: '<h3 style="font-size:1.05rem">Prompt as Pipeline: ask now, nothing to maintain</h3>' +
+        '<p class="sub">The prompt <b>is</b> the pipeline, for one run. The agent uses DAK\'s tools to look at the tables, write the query, dry-run it for cost and run it. You get the answer and the SQL it used, so you can check it.</p>' +
+        '<b style="font-size:.9rem">In our HR case</b><ul class="eg">' +
+        '<li>“How many badge lines have no matching employee?” while profiling</li>' +
+        '<li>“Which office had the most late arrivals last week?”</li>' +
+        '<li>The Decision Copilot answering a manager, on the Gold tables</li></ul>' +
+        '<div class="watch"><b>Watch out:</b> it\'s only as good as the data it reads. On raw, messy sources answers can differ run to run; on clean Gold tables they\'re fast and consistent. That\'s why POC 1 and POC 2 come first.</div>'
     }
   };
+  var scenarios = [
+    { q: "HR wants the compliance table refreshed every morning", m: "build",
+      why: "It's needed every day, by many people, and must give the same answer for the same data. Build it once; let it run." },
+    { q: "“How many people came in last Friday?”", m: "ask",
+      why: "A one-off question. Building a table for it would cost more than it's worth. Ask, check the SQL, done." },
+    { q: "Before designing Silver: what's wrong with the badge data?", m: "ask",
+      why: "Exploration. Read-only queries that count duplicates, nulls and odd formats. The findings shape what you build next." },
+    { q: "Load each new day's badge file into BigQuery", m: "build",
+      why: "Repeats every day and must never duplicate. That's an incremental, idempotent load: exactly what POC 1 builds." },
+    { q: "A manager asks the Copilot: “Is my team meeting the policy?”", m: "ask",
+      why: "A live question on trusted Gold tables. The pipeline already did the hard work, so the answer is fast and consistent." },
+    { q: "HR publishes version 4 of the attendance policy", m: "build",
+      why: "The policy load picks up the new PDF, HR approves the new thresholds, and the pipeline applies them from then on. No one-off fix." }
+  ];
+  var scenEl = document.getElementById("scen"), scenOut = document.getElementById("scenOut");
+  scenarios.forEach(function (s) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = s.q;
+    b.addEventListener("click", function () {
+      Array.prototype.forEach.call(scenEl.children, function (x) { x.classList.toggle("on", x === b); });
+      var name = s.m === "build" ? "Pipeline as Prompt" : "Prompt as Pipeline";
+      scenOut.innerHTML = '<span class="tagm ' + s.m + '">' + name + '</span><div>' + esc(s.why) + '</div>';
+    });
+    scenEl.appendChild(b);
+  });
   function showMode(m) {
     var d = modes[m];
     document.getElementById("modePane").innerHTML =

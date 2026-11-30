@@ -58,9 +58,16 @@ The kit costs nothing. You pay only for the GCP services the agent uses, and thi
 
 | | **Pipeline as Prompt** | **Prompt as Pipeline** |
 |---|---|---|
-| What happens | A prompt **builds** something lasting: datasets, load scripts, dbt models | A prompt **answers** a question directly; nothing is built |
+| In one line | The prompt **becomes** a pipeline | The prompt **does the pipeline's job**, once |
+| You give | A requirement: the result, the rules, the constraints | A question |
+| You get | Datasets, tables, load SQL and dbt models in git, running every day | An answer in minutes; nothing is built |
+| Your role | Approve the plan and design; check the tests | Read the SQL it ran; sanity-check the answer |
+| Changes GCP? | Yes: creates resources | No: read-only queries |
+| Repeatable | Exactly: same code, same result | Not guaranteed: the query may differ next time |
 | Example | "Consolidate the HR sources in BigQuery, incrementally and safely re-runnable" | "How many people badged in at each office each week in October?" |
-| Result | Code in git, tables in BigQuery, runs every day | An answer in minutes |
+| In this project | POC 1 (Bronze) and POC 2 (Silver, Gold) | Profiling the sources; the Decision Copilot asking Gold |
+
+**They work together:** *explore* the raw sources with Prompt as Pipeline, *build* Bronze, Silver and Gold with Pipeline as Prompt, then *ask* the trusted Gold tables with Prompt as Pipeline again. Rule of thumb: if you ask the same question every week, turn it into a pipeline.
 
 More on cost, setup and strengths and limits: [Data Agent Kit](01-data-agent-kit.md).
 
