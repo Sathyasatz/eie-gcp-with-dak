@@ -1,0 +1,27 @@
+# GitHub Pages site (published from the root of main).
+title: EIE on GCP
+description: GCP data engineering with Data Agent Kit. Pipeline as Prompt, Prompt as Pipeline.
+baseurl: "/eie-gcp-with-dak"
+url: "https://sathyasatz.github.io"
+exclude:
+  - README.md
+
+remote_theme: just-the-docs/just-the-docs@v0.10.0
+plugins:
+  - jekyll-remote-theme
+  - jekyll-relative-links
+
+relative_links:
+  enabled: true
+  collections: false
+
+search_enabled: true
+heading_anchors: true
+back_to_top: true
+back_to_top_text: "Back to top"
+color_scheme: light
+
+aux_links:
+  "Source on GitHub": "https://github.com/Sathyasatz/eie-gcp-with-dak"
+
+footer_content: "EIE Pitcrew · Synthetic data only · No real personal data"

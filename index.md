@@ -1,0 +1,237 @@
+---
+title: Home
+nav_order: 1
+---
+
+# HR Attendance on GCP, Built by Prompt
+
+How the EIE Pitcrew takes scattered HR data to a trusted business answer on Google Cloud, with **Google's Data Agent Kit** doing the build work and an engineer deciding and approving.
+
+| | |
+|---|---|
+| **The question** | Which employees didn't meet the attendance policy last month, and why? |
+| **The data** | An HR database, daily badge files and a policy PDF (all synthetic) |
+| **The approach** | Prompts, not hand-written pipelines: *Pipeline as Prompt* and *Prompt as Pipeline* |
+| **Where it runs** | GCP project `eie-gcp`, region `asia-south1` (Mumbai) |
+| **Status** | Source systems live (29 Nov 2026). POC 1 next. |
+
+---
+
+## 1. GCP and Data Agent Kit, in brief
+
+### Google Cloud for data engineering
+
+Google Cloud has a service for each stage of a data pipeline. This project uses five of them:
+
+| Service | Role in this project | If you know AWS |
+|---|---|---|
+| **Cloud SQL** | The HR system's database (PostgreSQL) | RDS |
+| **Cloud Storage** | The landing zone where badge files and the policy PDF arrive | S3 |
+| **BigQuery** | The warehouse: one place where all the data is queried together | Redshift |
+| **Vertex AI (Gemini)**, called from BigQuery | Reads the policy PDF and turns it into text | Bedrock |
+| **dbt** | Turns raw data into clean, tested, business-ready tables | dbt |
+
+The full map of GCP data services, explained simply, is on [GCP Data Services](02-gcp-data-services.md).
+
+### Data Agent Kit (DAK)
+
+Data Agent Kit is a **free plugin from Google** for AI coding agents such as Claude Code, Antigravity, Codex and Gemini CLI. It has been generally available since 1 October 2026. It gives the agent two things:
+
+```
+   You (the engineer)
+        │  a prompt: "bring the HR database into BigQuery, safely re-runnable"
+        ▼
+   AI coding agent (Claude Code)
+        │
+        ├── DAK skills (41) ........ the know-how: Google's best practice for
+        │                            BigQuery, dbt, Dataform, Spark, Airflow, …
+        │
+        └── DAK MCP tools (13 remote servers) ... the hands: list tables, dry-run
+                                     and run queries, create resources, read logs
+        ▼
+   Your GCP project: real resources, real data
+```
+
+The kit costs nothing. You pay only for the GCP services the agent uses, and this project keeps those small.
+
+**Two ways to use it:**
+
+| | **Pipeline as Prompt** | **Prompt as Pipeline** |
+|---|---|---|
+| What happens | A prompt **builds** something lasting: datasets, load scripts, dbt models | A prompt **answers** a question directly; nothing is built |
+| Example | "Consolidate the HR sources in BigQuery, incrementally and safely re-runnable" | "How many people badged in at each office each week in October?" |
+| Result | Code in git, tables in BigQuery, runs every day | An answer in minutes |
+
+More on cost, setup and strengths and limits: [Data Agent Kit](01-data-agent-kit.md).
+
+---
+
+## 2. The story
+
+**Example Corp** is a mid-sized company with **200 employees in 8 departments** across **three offices: Chennai, Bengaluru and Coimbatore**. All of it is synthetic: the people, names and emails are made up.
+
+Since 1 January 2026 the company has run a **hybrid work policy** (*Attendance and Leave Policy*, HR-POL-007, version 3). In short: come to the office **at least three days a week**, and **don't arrive late too often**.
+
+It's early November 2026. HR leadership asks a simple question about October:
+
+> **"Who didn't follow the attendance policy last month, and why?"**
+
+The company's **Decision Copilot**, an AI assistant for managers, needs to answer the same question on demand.
+
+Simple to ask. Hard to answer, because the facts sit in three different systems.
+
+---
+
+## 3. HR operations today: three systems
+
+```
+   HR SYSTEM (HRIS)              DOOR / BADGE SYSTEM               POLICY
+   ┌────────────────────┐        ┌────────────────────────┐        ┌──────────────────────┐
+   │ Cloud SQL: hris    │        │ Cloud Storage: badge/  │        │ Cloud Storage:       │
+   │  departments    8  │        │  one JSON file per day │        │  policy/             │
+   │  employees    200  │        │  30 files in October   │        │  attendance_policy   │
+   │                    │        │  5,820 swipes          │        │  _v3.pdf (2 pages)   │
+   └────────────────────┘        └────────────────────────┘        └──────────────────────┘
+   who works here, in which      who came in, when, at which       what the rules are,
+   department and office         office (local time, IST)          written as prose
+```
+
+| System | Kind of data | What it holds | How it changes |
+|---|---|---|---|
+| **HR system** (Cloud SQL `hris`) | Structured tables | Employees: ID, badge, name, email, department, hire date, status. Departments: name, office. | People join, move department or leave; each change stamps `updated_at` |
+| **Badge system** (Cloud Storage `badge/`) | Semi-structured JSON, one line per swipe | Badge ID, IN or OUT, time, office | A new file lands every day under `badge/dt=YYYY-MM-DD/` |
+| **Policy** (Cloud Storage `policy/`) | Unstructured PDF | Office-day minimum, the late-arrival rule, who is in scope, leave rules | Rarely; a new version replaces the PDF |
+
+In this project the three systems are **stand-ins for a client's real systems**, built in our sandbox project `eie-gcp`. How they were set up is recorded in the (private) POC repository, `records/data-setup.md`.
+
+---
+
+## 4. The problem
+
+Answering the question today means someone exports all three, puts them in a spreadsheet and works it out by hand, every month.
+
+| Problem | Why it hurts |
+|---|---|
+| **Three places, three formats** | A table, a folder of text files and a document. No single query can see them together. |
+| **The link between them is thin** | Swipes carry only a badge ID. Matching a swipe to a person, a department and an office takes several joins, and not every record matches. |
+| **Real data is messy** | Exports repeat lines, formats drift and fields go missing. Nobody has measured how much, so nobody knows how far to trust the result. |
+| **The rules live in prose** | Thresholds such as "3 days a week" and "late after 09:30" sit in a PDF. When the policy changes, someone rereads it and redoes the sheet. |
+| **Time is tricky** | Swipes are in local office time and HR records are in UTC. "Late" depends on getting this right. |
+| **Changes arrive all month** | New hires, transfers and leavers. A monthly snapshot is already out of date. |
+| **No audit trail** | A spreadsheet can't show where a number came from, and personal data gets copied around in files. |
+
+The result: a slow, manual, unrepeatable answer that HR can't fully trust and the Copilot can't use at all.
+
+---
+
+## 5. What HR needs
+
+**One table, refreshed daily, that answers the question and shows its working:** one row per employee per month.
+
+*Illustrative example, not a real result:*
+
+| Employee | Department | Office days | Late arrivals | Compliant | Why |
+|---|---|---|---|---|---|
+| E1xxx | Sales | 9 | 6 | **No** | Below 3 office days a week; more than 4 late arrivals |
+| E1yyy | Engineering | 15 | 1 | **Yes** | |
+
+| Need | What it means |
+|---|---|
+| **The answer** | Compliant yes or no, with the reason, per employee per month |
+| **For two audiences** | HR leads, once a month; the Decision Copilot, any time |
+| **Fresh** | Data loaded daily; only new data each day |
+| **Trustworthy** | Every number traces back to a source row; counts reconcile with the source |
+| **Fair** | Only people the policy applies to: active, and employed for the whole month |
+| **Rules as data** | Thresholds come from the policy, approved by HR, and change without rewriting code |
+| **Private** | Names and emails treated as personal data; the pipeline reads with least privilege |
+| **Cheap and repeatable** | Runs again tomorrow and gives the same result for the same data |
+
+---
+
+## 6. How we do it with Data Agent Kit
+
+Two POCs, each run as a short series of plain-language prompts. The engineer approves every plan, and the agent builds.
+
+```
+  SOURCES                POC 1: CONSOLIDATE           POC 2: TRANSFORM                       USE
+  ─────────              ──────────────────           ─────────────────────────────          ─────
+  HR database  ──┐                                    SILVER                GOLD
+                 │       BRONZE (bronze_hr)            clean, typed,         dim_employee
+  Badge files  ──┼──►    an exact copy of     ──►      matched; rejects  ──► fct_daily_attendance ──► HR leads
+                 │       every source, in one          kept with a reason    attendance_compliance     Decision
+  Policy PDF   ──┘       place, loaded safely          + policy rules                                  Copilot
+                                                       (HR-approved)
+```
+
+### POC 1: Consolidation (sources → Bronze)
+
+**Goal:** get all three sources into BigQuery, **untouched**, so they can be queried together.
+
+| Source | How it lands in Bronze | How it stays incremental and safe to re-run |
+|---|---|---|
+| HR database | BigQuery reads Cloud SQL directly (a *federated query*) | Picks up only rows whose `updated_at` is newer than what Bronze already has |
+| Badge files | Every field kept as text, plus the original line | Loads only files not loaded before |
+| Policy PDF | Gemini, called from SQL, extracts the full text | Loads only a version of the PDF not seen before |
+
+**What it proves:** counts match the sources exactly; **running any load twice adds nothing**; after the sources change, only the changes arrive.
+
+### POC 2: Transformation (Bronze → Silver → Gold, with dbt)
+
+| Layer | What happens |
+|---|---|
+| **Silver** | Clean and type the data; one format for time; remove repeated lines; match swipes to employees. Rows that can't be used go to a *quarantine* table with a reason, never silently dropped. |
+| **Policy rules** | The agent proposes the thresholds from the PDF text; **HR approves them**; they are stored as data, not code. |
+| **Gold** | Per employee per day: did they come in, and were they late? Per employee per month: compliant or not, and why. |
+| **Tests and docs** | dbt tests on keys, matches and rules; lineage; personal data tagged. |
+
+**What it proves:** the Gold answer matches an **answer key** prepared in advance and kept out of the agent's reach.
+
+### Who does what
+
+| The engineer | The agent (Claude Code + Data Agent Kit) |
+|---|---|
+| States the requirement | Profiles the sources and finds the data problems |
+| Approves or corrects every plan and the design | Creates datasets, connections and tables |
+| Approves the policy rules | Writes and runs the load SQL and dbt models |
+| Checks the results against the answer key | Dry-runs every query; reconciles counts; runs tests |
+| Records time, prompts and interventions | Writes the records and summaries |
+
+### Guardrails the agent works under
+
+Plan before changing anything. Dry-run every query and report its cost. Bronze is an exact copy. Every load is safe to re-run. All code is saved in git. No secrets in files. Every resource is labelled. Failures are reported honestly. These live in the POC repository's `AGENTS.md`, which the agent reads automatically.
+
+### What we'll measure
+
+| Measure | Why it matters |
+|---|---|
+| Time from first prompt to Gold | How fast GCP data engineering can go with DAK |
+| Prompts and interventions | How much the engineer still has to step in |
+| Match with the answer key | Whether the result is correct, not just fast |
+| GCP cost | The POC targets a few dollars; DAK itself is free |
+
+---
+
+## Where we are
+
+| Stage | Status |
+|---|---|
+| Source systems: Cloud SQL `hr-ops`, bucket `eie-gcp-raw`, `dak-pipeline` identity | ✅ Done, 29 Nov 2026 |
+| POC 1: Consolidation | Next |
+| POC 2: Transformation | After POC 1 |
+| Next stage: scheduling, change data capture, Terraform, CI/CD | Later |
+
+---
+
+## Read more
+
+| # | Page | What you'll get from it |
+|---|---|---|
+| 1 | [Data Agent Kit](01-data-agent-kit.md) | What it is, what it costs, how to use it, how good it is |
+| 2 | [GCP Data Services, Explained Simply](02-gcp-data-services.md) | What each GCP data service does and where it fits |
+| 3 | [POC Plan](03-poc-plan.md) | Both POCs step by step |
+| 4 | [Setup Runbook](04-setup-runbook.md) | Every command to configure GCP and load the sample data |
+| 5 | [Standards](05-standards.md) | Folder layout, naming, layer rules, security, cost, ways of working |
+| 6 | [POC 1 Prompts](06-poc1-prompts.md) | The prompts for sources → Bronze |
+| ▶ | [Interactive POC flow](poc-flow.html) | Click through each step, each table, and one record from source to Gold |
+
+*Next: [Data Agent Kit](01-data-agent-kit.md)*
