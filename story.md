@@ -1,5 +1,5 @@
 ---
-title: Home
+title: The full story
 nav_order: 1
 ---
 

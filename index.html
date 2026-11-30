@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EIE on GCP</title>
+<meta name="description" content="GCP data engineering with Google's Data Agent Kit: what DAK is, GCP in brief, and the HR attendance problem we are solving.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root {
+  --bg: #F2F4F7; --surface: #FFFFFF; --surface-2: #F7F8FA; --ink: #141A22; --muted: #5B6675;
+  --line: #CDD4DE; --accent: #2A55CF; --accent-soft: #E3EAFB;
+  --you: #6D45C8; --you-soft: #EEE8FB; --agent: #0D7F72; --agent-soft: #E0F3F0;
+  --gcp: #2A55CF; --gcp-soft: #E3EAFB; --warn: #B5402F; --warn-soft: #FBE9E6;
+  --ok: #2E7D32; --ok-soft: #E6F2E7; --gold: #A9810F; --gold-soft: #F8F0D8;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --radius: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1217; --surface: #161B22; --surface-2: #1B212A; --ink: #E5E9EF; --muted: #98A3B2;
+    --line: #2C3440; --accent: #86A6FF; --accent-soft: #1D2A4A;
+    --you: #B49AFF; --you-soft: #2A2142; --agent: #3CC4B1; --agent-soft: #12302C;
+    --gcp: #86A6FF; --gcp-soft: #1D2A4A; --warn: #F08A78; --warn-soft: #3A1F1B;
+    --ok: #7BC67F; --ok-soft: #18301A; --gold: #DDBA4C; --gold-soft: #33290F; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1217; --surface: #161B22; --surface-2: #1B212A; --ink: #E5E9EF; --muted: #98A3B2;
+  --line: #2C3440; --accent: #86A6FF; --accent-soft: #1D2A4A;
+  --you: #B49AFF; --you-soft: #2A2142; --agent: #3CC4B1; --agent-soft: #12302C;
+  --gcp: #86A6FF; --gcp-soft: #1D2A4A; --warn: #F08A78; --warn-soft: #3A1F1B;
+  --ok: #7BC67F; --ok-soft: #18301A; --gold: #DDBA4C; --gold-soft: #33290F; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
+a { color: var(--accent); }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left, 0px)); }
+
+/* Top bar */
+.topbar { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.topbar .wrap { display: flex; align-items: center; gap: 16px; height: 56px; }
+.brand { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; text-decoration: none; color: var(--ink); white-space: nowrap; }
+.brand span { color: var(--accent); }
+.nav { display: flex; gap: 4px; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
+.nav a { text-decoration: none; color: var(--muted); font-size: 0.9rem; padding: 6px 10px; border-radius: 8px; white-space: nowrap; }
+.nav a:hover, .nav a.on { color: var(--ink); background: var(--surface); }
+.icon-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; width: 34px; height: 34px; cursor: pointer; flex: none; font-size: 1rem; }
+
+/* Hero */
+.hero { padding: 56px 0 28px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.hero h1 { font-size: clamp(2.2rem, 5.4vw, 3.6rem); line-height: 1.05; margin: 10px 0 14px; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero p.lead { font-size: 1.12rem; color: var(--muted); max-width: 720px; }
+.hero-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 28px; }
+.hero-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; text-decoration: none; color: inherit; transition: transform .15s, border-color .15s; }
+.hero-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.hero-card b { display: block; font-family: var(--font-display); font-size: 1.1rem; }
+.hero-card span { color: var(--muted); font-size: 0.92rem; }
+.hero-card .num { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); }
+
+/* Sections */
+section.block { padding: 48px 0 8px; }
+.sec-head { display: grid; gap: 8px; margin-bottom: 22px; max-width: 780px; }
+.sec-head .tag { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; }
+.sec-head h2 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); line-height: 1.12; }
+.sec-head p { color: var(--muted); font-size: 1.05rem; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+.card h3 { font-size: 1.15rem; margin-bottom: 6px; }
+.sub { color: var(--muted); font-size: 0.93rem; }
+.stack { display: grid; gap: 16px; }
+
+/* Facts */
+.facts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 16px; }
+.fact { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.fact b { display: block; font-family: var(--font-display); font-size: 1.6rem; line-height: 1.1; }
+.fact span { font-size: 0.86rem; color: var(--muted); }
+
+/* Flow diagram (DAK) */
+.flow { display: grid; grid-template-columns: 1fr 40px 1.1fr 40px 1.4fr 40px 1.2fr; align-items: center; gap: 0; margin: 6px 0 18px; }
+.node { font: inherit; text-align: left; cursor: pointer; border: 2px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 12px; padding: 12px 14px; display: grid; gap: 2px; transition: border-color .2s, background .2s, box-shadow .2s, opacity .2s; min-height: 78px; }
+.node b { font-family: var(--font-display); font-size: 1.02rem; }
+.node small { color: var(--muted); font-size: 0.8rem; line-height: 1.35; }
+.node .kicker { font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: .06em; }
+.node.you .kicker { color: var(--you); } .node.agent .kicker { color: var(--agent); }
+.node.skills .kicker, .node.tools .kicker { color: var(--agent); } .node.gcp .kicker { color: var(--gcp); }
+.node:hover { border-color: var(--muted); }
+.node.lit.you { border-color: var(--you); background: var(--you-soft); box-shadow: 0 0 0 4px color-mix(in srgb, var(--you) 18%, transparent); }
+.node.lit.agent, .node.lit.skills, .node.lit.tools { border-color: var(--agent); background: var(--agent-soft); box-shadow: 0 0 0 4px color-mix(in srgb, var(--agent) 18%, transparent); }
+.node.lit.gcp { border-color: var(--gcp); background: var(--gcp-soft); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gcp) 18%, transparent); }
+.flow.playing .node:not(.lit) { opacity: .45; }
+.dak-box { border: 2px dashed var(--agent); border-radius: 14px; padding: 22px 10px 10px; display: grid; gap: 8px; position: relative; }
+.dak-box > .lbl { position: absolute; top: -11px; left: 12px; background: var(--surface); padding: 0 8px; font-family: var(--font-mono); font-size: 0.72rem; color: var(--agent); text-transform: uppercase; letter-spacing: .06em; border-radius: 4px; }
+.arrow { height: 2px; background: var(--line); position: relative; margin: 0 6px; }
+.arrow::after { content: ""; position: absolute; right: -2px; top: -5px; border: 6px solid transparent; border-left: 8px solid var(--line); border-right: 0; }
+.arrow.lit { background: repeating-linear-gradient(90deg, var(--accent) 0 8px, transparent 8px 13px); background-size: 26px 2px; animation: dash .7s linear infinite; }
+.arrow.lit::after { border-left-color: var(--accent); }
+@keyframes dash { to { background-position: 26px 0; } }
+
+.player { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px; }
+.controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.btn { font: inherit; font-size: 0.9rem; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+:root[data-theme="dark"] .btn.primary { color: #0E1217; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.primary { color: #0E1217; } }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.steps li button { font: inherit; width: 100%; text-align: left; display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; border: 1px solid transparent; background: transparent; color: var(--ink); padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+.steps li button:hover { background: var(--surface-2); }
+.steps li button.on { background: var(--surface-2); border-color: var(--line); }
+.steps .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-mono); font-size: 0.8rem; border: 1px solid var(--line); background: var(--surface); }
+.steps button.on .n { background: var(--accent); border-color: var(--accent); color: #fff; }
+.steps .t { font-weight: 500; font-size: 0.95rem; }
+.steps .w { display: block; font-size: 0.78rem; color: var(--muted); font-family: var(--font-mono); }
+.detail { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 10px; align-content: start; min-height: 240px; }
+.detail .who { font-family: var(--font-mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.detail h3 { font-size: 1.15rem; }
+.term { background: #10151C; color: #D9E1EA; border-radius: 10px; padding: 12px 14px; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.55; white-space: pre-wrap; overflow-x: auto; margin: 0; }
+.term .c { color: #7F8EA3; } .term .g { color: #7BD88F; } .term .y { color: #F4C66B; } .term .b { color: #8FB3FF; }
+
+/* Tabs */
+.seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; margin-bottom: 14px; flex-wrap: wrap; }
+.seg button { font: inherit; font-size: 0.92rem; border: 0; background: transparent; color: var(--muted); padding: 7px 14px; border-radius: 8px; cursor: pointer; }
+.seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); font-weight: 500; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.mode-pane { display: grid; gap: 12px; }
+.bubble { border-left: 3px solid var(--you); background: var(--you-soft); padding: 12px 14px; border-radius: 0 10px 10px 0; font-size: 0.95rem; }
+.bubble .who { font-family: var(--font-mono); font-size: 0.72rem; color: var(--you); text-transform: uppercase; letter-spacing: .06em; display: block; margin-bottom: 4px; }
+.mini-flow { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 0.85rem; }
+.mini-flow span { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; background: var(--surface-2); }
+.mini-flow i { color: var(--muted); font-style: normal; }
+.leaves { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.leaves div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 0.9rem; }
+.leaves b { display: block; font-size: 0.74rem; font-family: var(--font-mono); text-transform: uppercase; color: var(--muted); letter-spacing: .05em; margin-bottom: 4px; }
+
+/* Skills explorer */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: inherit; font-size: 0.86rem; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.chip.on { border-color: var(--agent); background: var(--agent-soft); color: var(--ink); }
+.skill-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; min-height: 40px; }
+.skill-list code { background: var(--surface-2); border: 1px solid var(--line); padding: 3px 8px; border-radius: 6px; }
+.two { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
+.mcp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+.mcp-grid span { font-size: 0.84rem; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--surface-2); }
+
+/* GCP map */
+.map-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.92rem; user-select: none; }
+.switch input { width: 18px; height: 18px; accent-color: var(--accent); }
+.legend { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); }
+.legend i { width: 12px; height: 12px; border-radius: 3px; background: var(--accent); display: inline-block; }
+.stages { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; position: relative; }
+.stage { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 10px; display: grid; gap: 8px; align-content: start; position: relative; }
+.stage:not(:last-child)::after { content: "›"; position: absolute; right: -9px; top: 14px; color: var(--muted); font-size: 1.2rem; line-height: 1; }
+.stage h3 { font-size: 1rem; }
+.stage .k { font-size: 0.76rem; color: var(--muted); line-height: 1.3; min-height: 2.6em; }
+.svc { font: inherit; font-size: 0.84rem; text-align: left; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 8px; padding: 6px 8px; cursor: pointer; transition: opacity .2s, border-color .2s, background .2s; }
+.svc.poc { border-color: var(--accent); background: var(--accent-soft); font-weight: 500; }
+.svc.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+.only-poc .svc:not(.poc) { opacity: .28; }
+.foundation { margin-top: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.foundation b { font-family: var(--font-display); margin-right: 6px; }
+.svc-detail { margin-top: 14px; display: grid; grid-template-columns: 1.4fr 1fr 1.4fr; gap: 14px; }
+.svc-detail .cell b { display: block; font-size: 0.74rem; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 4px; }
+.svc-detail .name { font-family: var(--font-display); font-size: 1.3rem; }
+
+/* Problem */
+.story { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; align-items: stretch; }
+.question { font-family: var(--font-display); font-size: clamp(1.3rem, 2.6vw, 1.7rem); line-height: 1.2; border-left: 4px solid var(--gold); padding-left: 14px; margin: 12px 0; }
+.mini-facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.mini-facts div { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.mini-facts b { font-family: var(--font-display); font-size: 1.5rem; display: block; line-height: 1.1; }
+.mini-facts span { font-size: 0.85rem; color: var(--muted); }
+.islands { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 8px 0 16px; }
+.island { background: var(--surface); border: 2px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 8px; align-content: start; position: relative; transition: border-color .2s, box-shadow .2s, opacity .2s; }
+.island.lit { border-color: var(--warn); box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn) 15%, transparent); }
+.islands.playing .island:not(.lit) { opacity: .5; }
+.island .kicker { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.island h3 { font-size: 1.1rem; }
+.island .where { font-size: 0.84rem; color: var(--muted); }
+.record { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-family: var(--font-mono); font-size: 0.76rem; line-height: 1.5; overflow-x: auto; white-space: pre; }
+.record mark { background: var(--gold-soft); color: inherit; border-radius: 3px; padding: 0 2px; }
+.record mark.t { background: var(--warn-soft); }
+.pins { display: flex; gap: 4px; position: absolute; top: -12px; right: 12px; }
+.pin { width: 24px; height: 24px; border-radius: 50%; background: var(--warn); color: #fff; font-family: var(--font-mono); font-size: 0.76rem; display: grid; place-items: center; transform: scale(0); transition: transform .2s; }
+.pin.show { transform: scale(1); }
+.pain .detail { border-left: 4px solid var(--warn); }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.today { border-top: 4px solid var(--warn); }
+.needed { border-top: 4px solid var(--ok); }
+.ticks { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.ticks li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: 0.94rem; }
+.ticks li::before { content: "✕"; color: var(--warn); font-weight: 600; }
+.needed .ticks li::before { content: "✓"; color: var(--ok); }
+table.out { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 12px; }
+table.out th, table.out td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.out th { font-size: 0.74rem; font-family: var(--font-mono); text-transform: uppercase; color: var(--muted); font-weight: 500; letter-spacing: .04em; }
+.pill { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 0.8rem; font-weight: 600; }
+.pill.no { background: var(--warn-soft); color: var(--warn); } .pill.yes { background: var(--ok-soft); color: var(--ok); }
+.table-scroll { overflow-x: auto; }
+.note { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+
+/* Roadmap */
+.road { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.mile { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 6px; align-content: start; }
+.mile .st { font-family: var(--font-mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: .06em; }
+.mile.done { border-top: 4px solid var(--ok); } .mile.done .st { color: var(--ok); }
+.mile.todo { border-top: 4px dashed var(--gold); } .mile.todo .st { color: var(--gold); }
+.mile.later { border-top: 4px dotted var(--line); } .mile.later .st { color: var(--muted); }
+.mile h3 { font-size: 1.1rem; }
+.docs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+.docs a { text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 2px; }
+.docs a:hover { border-color: var(--accent); }
+.docs a b { font-size: 0.95rem; } .docs a span { font-size: 0.84rem; color: var(--muted); }
+footer { margin-top: 56px; padding: 22px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.86rem; }
+
+/* Responsive */
+@media (max-width: 980px) {
+  .facts { grid-template-columns: repeat(3, 1fr); }
+  .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stage:not(:last-child)::after { display: none; }
+  .road { grid-template-columns: repeat(2, 1fr); }
+  .two, .player, .story { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .hero-cards, .modes, .islands, .compare, .docs, .svc-detail { grid-template-columns: 1fr; }
+  .facts { grid-template-columns: repeat(2, 1fr); }
+  .flow { grid-template-columns: 1fr; }
+  .flow .arrow { width: 2px; height: 26px; margin: 4px auto; }
+  .flow .arrow::after { right: -5px; top: auto; bottom: -2px; border: 6px solid transparent; border-top: 8px solid var(--line); border-bottom: 0; }
+  .flow .arrow.lit { background: repeating-linear-gradient(180deg, var(--accent) 0 8px, transparent 8px 13px); background-size: 2px 26px; animation: dashv .7s linear infinite; }
+  .flow .arrow.lit::after { border-top-color: var(--accent); border-left-color: transparent; }
+  .mcp-grid { grid-template-columns: repeat(2, 1fr); }
+  .leaves { grid-template-columns: 1fr; }
+  .road { grid-template-columns: 1fr; }
+}
+@keyframes dashv { to { background-position: 0 26px; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#top">EIE <span>on GCP</span></a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#dak">Data Agent Kit</a>
+      <a href="#gcp">GCP in brief</a>
+      <a href="#problem">The problem</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="story.html">Docs</a>
+    </nav>
+    <button class="icon-btn" id="themeBtn" aria-label="Switch light or dark theme" title="Light / dark">◐</button>
+  </div>
+</header>
+
+<main class="wrap" id="top">
+
+  <section class="hero">
+    <div class="eyebrow">EIE Pitcrew · Google Cloud · 2027</div>
+    <h1>Data engineering, <em>by prompt</em>.</h1>
+    <p class="lead">How fast can one engineer go from scattered sources to trusted, business-ready data on Google Cloud, when an AI agent does the build work and the engineer decides? We're finding out with Google's <b>Data Agent Kit</b> and a real-world HR problem.</p>
+    <div class="hero-cards">
+      <a class="hero-card" href="#dak"><span class="num">01</span><b>What is Data Agent Kit?</b><span>The plugin that lets an AI agent build on GCP</span></a>
+      <a class="hero-card" href="#gcp"><span class="num">02</span><b>GCP in brief</b><span>Every data service, as stations in a kitchen</span></a>
+      <a class="hero-card" href="#problem"><span class="num">03</span><b>The problem</b><span>Three HR systems, one question nobody can answer fast</span></a>
+    </div>
+  </section>
+
+  <!-- ===================== 1. DAK ===================== -->
+  <section class="block" id="dak">
+    <div class="sec-head">
+      <span class="tag">01 · Data Agent Kit</span>
+      <h2>An AI agent that knows Google Cloud and can act in it</h2>
+      <p>Data Agent Kit (DAK) is a <b>free plugin from Google</b> for the coding agent you already use. It has no AI of its own. It gives the agent Google's <b>know-how</b> (skills) and <b>hands</b> (live tools) for the Google data services, so a prompt can turn into real, working resources in your project.</p>
+    </div>
+
+    <div class="facts">
+      <div class="fact"><b>Free</b><span>You pay only for the GCP services the agent uses</span></div>
+      <div class="fact"><b>GA</b><span>Generally available since 1 Oct 2026</span></div>
+      <div class="fact"><b>41</b><span>Skills: Google's best practice, packaged</span></div>
+      <div class="fact"><b>13</b><span>Remote MCP servers: live tools in your project</span></div>
+      <div class="fact"><b>4+</b><span>Agents: Claude Code, Antigravity, Codex, Gemini CLI</span></div>
+    </div>
+
+    <div class="card">
+      <h3>From a prompt to real resources</h3>
+      <p class="sub">Press <b>Play</b> to follow one prompt through the kit, or click any box to see what it does.</p>
+
+      <div class="flow" id="dakFlow">
+        <button class="node you" data-node="you"><span class="kicker">You</span><b>The engineer</b><small>Writes the prompt, approves every plan</small></button>
+        <span class="arrow" data-edge="e1"></span>
+        <button class="node agent" data-node="agent"><span class="kicker">Coding agent</span><b>Claude Code</b><small>or Antigravity, Codex, Gemini CLI</small></button>
+        <span class="arrow" data-edge="e2"></span>
+        <div class="dak-box">
+          <span class="lbl">Data Agent Kit</span>
+          <button class="node skills" data-node="skills"><span class="kicker">Skills · 41</span><b>The know-how</b><small>How to do it well: dbt, BigQuery, Airflow, Spark…</small></button>
+          <button class="node tools" data-node="tools"><span class="kicker">MCP tools · 13 servers</span><b>The hands</b><small>Query, dry-run, create, read logs: for real</small></button>
+        </div>
+        <span class="arrow" data-edge="e3"></span>
+        <button class="node gcp" data-node="gcp"><span class="kicker">Your GCP project</span><b>Real resources</b><small>BigQuery · Cloud SQL · Cloud Storage · Dataform · Composer…</small></button>
+      </div>
+
+      <div class="player">
+        <div>
+          <div class="controls">
+            <button class="btn primary" id="dakPlay">▶ Play</button>
+            <button class="btn" id="dakPrev" aria-label="Previous step">‹ Back</button>
+            <button class="btn" id="dakNext" aria-label="Next step">Next ›</button>
+          </div>
+          <ol class="steps" id="dakSteps"></ol>
+        </div>
+        <div class="detail" id="dakDetail" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>Two ways to use it</h3>
+      <p class="sub" style="margin-bottom:12px">The same kit, used two ways. One prompt <b>builds</b> a pipeline that keeps running. The other <b>answers</b> a question and leaves nothing behind.</p>
+      <div class="seg" role="tablist" id="modeTabs">
+        <button role="tab" class="on" data-mode="pap" aria-selected="true">Pipeline as Prompt</button>
+        <button role="tab" data-mode="pap2" aria-selected="false">Prompt as Pipeline</button>
+      </div>
+      <div class="modes">
+        <div class="mode-pane" id="modePane"></div>
+        <div class="mode-pane" id="modeSide"></div>
+      </div>
+    </div>
+
+    <div class="two" style="margin-top:16px">
+      <div class="card">
+        <h3>The 41 skills</h3>
+        <p class="sub">Grouped by area. Click a group to see its skills.</p>
+        <div class="chips" id="skillGroups" style="margin-top:12px"></div>
+        <div class="skill-list" id="skillList"></div>
+      </div>
+      <div class="card">
+        <h3>The live tools (MCP servers)</h3>
+        <p class="sub">Each one switches on when its Google Cloud API is enabled in the project. The agent acts <b>with your permissions</b>, never more.</p>
+        <div class="mcp-grid">
+          <span>BigQuery</span><span>Dataform</span><span>Composer (Airflow)</span><span>Spark</span><span>Dataflow</span><span>Cloud Storage</span><span>Knowledge Catalog</span><span>Cloud SQL</span><span>AlloyDB</span><span>Spanner</span><span>Bigtable ×2</span><span>Firestore</span>
+        </div>
+        <p class="note">Plus two local servers (notebooks and the DAK core) that run on your machine.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 2. GCP ===================== -->
+  <section class="block" id="gcp">
+    <div class="sec-head">
+      <span class="tag">02 · GCP in brief</span>
+      <h2>Google Cloud's data services, as one kitchen</h2>
+      <p>Raw ingredients arrive, get stored, get prepared in stages and leave as finished dishes. Every GCP data service is one station. Click a service to see what it does, its AWS equivalent, and whether our POC uses it.</p>
+    </div>
+
+    <div class="card">
+      <div class="map-tools">
+        <label class="switch"><input type="checkbox" id="onlyPoc"> Show only what our POC uses</label>
+        <span class="legend"><i></i> used in our POC</span>
+      </div>
+      <div class="stages" id="stages"></div>
+      <div class="foundation" id="foundation"><b>Foundation, under everything:</b></div>
+      <div class="svc-detail" id="svcDetail"></div>
+    </div>
+  </section>
+
+  <!-- ===================== 3. PROBLEM ===================== -->
+  <section class="block" id="problem">
+    <div class="sec-head">
+      <span class="tag">03 · The problem</span>
+      <h2>One simple question. Three systems. No fast answer.</h2>
+      <p>The company and data are synthetic, but the problem is one every HR team with a hybrid-work policy has.</p>
+    </div>
+
+    <div class="story">
+      <div class="card">
+        <span class="eyebrow">The story</span>
+        <p style="margin-top:8px"><b>Example Corp</b> runs a hybrid work policy (<i>HR-POL-007, version 3</i>) from 1 January 2026: come to the office <b>at least three days a week</b>, and <b>don't arrive late too often</b>. It's early November, and HR leadership asks:</p>
+        <p class="question">“Who didn't follow the attendance policy in October, and why?”</p>
+        <p class="sub">The company's <b>Decision Copilot</b>, an AI assistant for managers, needs to answer the same question whenever it's asked.</p>
+      </div>
+      <div class="card mini-facts">
+        <div><b>200</b><span>employees</span></div>
+        <div><b>8</b><span>departments</span></div>
+        <div><b>3</b><span>offices: Chennai, Bengaluru, Coimbatore</span></div>
+        <div><b>5,820</b><span>badge swipes in October</span></div>
+      </div>
+    </div>
+
+    <div class="card pain" style="margin-top:16px">
+      <h3>HR operations today: the facts live on three islands</h3>
+      <p class="sub">Follow one person, <b>Karan Pillai</b>, across the three systems. Then press <b>Try to answer it</b> to see where it breaks.</p>
+
+      <div class="islands" id="islands" style="margin-top:18px">
+        <div class="island" data-island="hr">
+          <div class="pins"></div>
+          <span class="kicker">Structured · tables</span>
+          <h3>HR system</h3>
+          <span class="where">Cloud SQL · database <code>hris</code> · <code>employees</code>, <code>departments</code></span>
+          <div class="record">employee_id  <mark>E1155</mark>
+badge_id     <mark>B7844</mark>
+name         Karan Pillai
+department   D04 · Sales · Bengaluru
+status       active
+updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
+          <span class="sub">Who works here, where, and since when. Changes whenever someone joins, moves or leaves.</span>
+        </div>
+        <div class="island" data-island="badge">
+          <div class="pins"></div>
+          <span class="kicker">Semi-structured · JSON lines</span>
+          <h3>Badge system</h3>
+          <span class="where">Cloud Storage · <code>badge/dt=2026-10-01/events.jsonl</code> · one file a day</span>
+          <div class="record">{"event_id": "ev-100001",
+ "badge_id": "<mark>B7844</mark>",
+ "event_type": "IN",
+ "event_ts": "<mark class="t">2026-10-01T08:15:30+05:30</mark>",
+ "office": "BLR-1"}</div>
+          <span class="sub">Who swiped in or out, when, at which office. Local office time. Just a badge number, no name.</span>
+        </div>
+        <div class="island" data-island="policy">
+          <div class="pins"></div>
+          <span class="kicker">Unstructured · PDF</span>
+          <h3>Policy document</h3>
+          <span class="where">Cloud Storage · <code>policy/attendance_policy_v3.pdf</code> · 2 pages</span>
+          <div class="record">2.1  Attend the office a minimum of
+     <mark>three (3) days per week</mark> …
+2.3  An arrival is late when the first
+     badge-in is after <mark class="t">09:30 IST</mark> …
+2.4  More than <mark>four (4)</mark> late
+     arrivals in a month is a breach …</div>
+          <span class="sub">The rules, written for people to read, not for systems to apply.</span>
+        </div>
+      </div>
+
+      <div class="player">
+        <div>
+          <div class="controls">
+            <button class="btn primary" id="painPlay">▶ Try to answer it</button>
+            <button class="btn" id="painPrev" aria-label="Previous problem">‹ Back</button>
+            <button class="btn" id="painNext" aria-label="Next problem">Next ›</button>
+          </div>
+          <ol class="steps" id="painSteps"></ol>
+        </div>
+        <div class="detail" id="painDetail" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>What HR has today, and what HR needs</h3>
+      <div class="seg" role="tablist" id="needTabs" style="margin-top:10px">
+        <button role="tab" class="on" data-v="today" aria-selected="true">Today</button>
+        <button role="tab" data-v="need" aria-selected="false">What HR needs</button>
+      </div>
+      <div id="needPane"></div>
+    </div>
+  </section>
+
+  <!-- ===================== 4. ROADMAP ===================== -->
+  <section class="block" id="roadmap">
+    <div class="sec-head">
+      <span class="tag">04 · Roadmap</span>
+      <h2>How we'll solve it with Data Agent Kit</h2>
+      <p>Two proofs of concept, each run as a short series of plain-language prompts. The detail pages are coming as each POC runs.</p>
+    </div>
+    <div class="road">
+      <div class="mile done"><span class="st">✓ Done · 29 Nov 2026</span><h3>Source systems live</h3><p class="sub">The three "islands" built in our sandbox project, with a least-privilege identity for the agent.</p></div>
+      <div class="mile todo"><span class="st">To do · coming soon</span><h3>POC 1 · Consolidate</h3><p class="sub">Copy all three sources, untouched, into one place in BigQuery. Incremental, and safe to re-run.</p></div>
+      <div class="mile todo"><span class="st">To do · coming soon</span><h3>POC 2 · Transform</h3><p class="sub">Clean, match and apply the policy with dbt: Bronze → Silver → Gold. The answer HR asked for.</p></div>
+      <div class="mile later"><span class="st">Later</span><h3>Production</h3><p class="sub">Scheduling, change data capture, infrastructure as code, CI/CD.</p></div>
+    </div>
+
+    <div class="docs">
+      <a href="01-data-agent-kit.html"><b>Data Agent Kit, in depth</b><span>Cost, setup, strengths and limits</span></a>
+      <a href="02-gcp-data-services.html"><b>GCP data services, explained</b><span>Every stage, with analogies</span></a>
+      <a href="story.html"><b>The full story, as text</b><span>Problem, needs and approach</span></a>
+      <a href="03-poc-plan.html"><b>POC plan</b><span>Both POCs, step by step</span></a>
+      <a href="05-standards.html"><b>Standards</b><span>Naming, layers, security, cost</span></a>
+      <a href="poc-flow.html"><b>Interactive POC flow</b><span>Click through every step and table</span></a>
+    </div>
+  </section>
+
+  <footer>
+    EIE Pitcrew · All data is synthetic: no real people, no real personal data. · Product facts as of November 2026.
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Theme ---------- */
+  var root = document.documentElement;
+  function readTheme() { try { return localStorage.getItem("eie-theme"); } catch (e) { return null; } }
+  function saveTheme(t) { try { localStorage.setItem("eie-theme", t); } catch (e) {} }
+  var saved = readTheme();
+  if (saved) root.setAttribute("data-theme", saved);
+  document.getElementById("themeBtn").addEventListener("click", function () {
+    var cur = root.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    var next = cur === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next); saveTheme(next);
+  });
+
+  function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
+
+  /* ---------- Generic step player ---------- */
+  function makePlayer(cfg) {
+    var i = -1, timer = null;
+    var list = document.getElementById(cfg.list), detail = document.getElementById(cfg.detail);
+    var playBtn = document.getElementById(cfg.play);
+    cfg.steps.forEach(function (s, k) {
+      var li = document.createElement("li");
+      li.innerHTML = '<button type="button"><span class="n">' + (k + 1) + '</span><span><span class="t">' + esc(s.title) + '</span><span class="w">' + esc(s.who) + '</span></span></button>';
+      li.firstChild.addEventListener("click", function () { stop(); go(k); });
+      list.appendChild(li);
+    });
+    function go(k) {
+      i = Math.max(0, Math.min(cfg.steps.length - 1, k));
+      var s = cfg.steps[i];
+      Array.prototype.forEach.call(list.querySelectorAll("button"), function (b, n) { b.classList.toggle("on", n === i); });
+      detail.innerHTML = '<span class="who">Step ' + (i + 1) + ' of ' + cfg.steps.length + ' · ' + esc(s.who) + '</span><h3>' + esc(s.title) + '</h3><p>' + s.text + '</p>' + (s.code ? '<pre class="term">' + s.code + '</pre>' : '');
+      cfg.onStep(s, i);
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; playBtn.textContent = cfg.playLabel; } }
+    function play() {
+      if (timer) { stop(); return; }
+      if (i >= cfg.steps.length - 1) i = -1;
+      go(i + 1);
+      playBtn.textContent = "❚❚ Pause";
+      timer = setInterval(function () {
+        if (i >= cfg.steps.length - 1) { stop(); return; }
+        go(i + 1);
+      }, cfg.delay || 3600);
+    }
+    playBtn.addEventListener("click", play);
+    document.getElementById(cfg.prev).addEventListener("click", function () { stop(); go(i - 1); });
+    document.getElementById(cfg.next).addEventListener("click", function () { stop(); go(i + 1); });
+    cfg.showIntro();
+    return { go: go, stop: stop };
+  }
+
+  /* ---------- 1. DAK flow ---------- */
+  var flow = document.getElementById("dakFlow");
+  var nodeInfo = {
+    you: { who: "You", title: "The engineer decides", text: "You describe the outcome in plain language, then read and approve the agent's plan before anything changes. Standing rules (naming, safety, cost) live in a file the agent reads automatically, so prompts stay short." },
+    agent: { who: "Coding agent", title: "The agent does the work", text: "Claude Code, Antigravity, Codex or Gemini CLI. It plans, writes SQL and code, runs commands and checks results. DAK plugs into it; DAK has no AI of its own." },
+    skills: { who: "DAK skills", title: "Skills: the know-how", text: "41 packaged guides written by Google, for example <code>dbt-bigquery</code>, <code>bigquery-optimization</code>, <code>gcp-pipeline-resource-provisioning</code> and <code>accidental-data-loss-prevention</code>. They steer the agent towards Google's best practice: dry runs, partitioning, safe deletes, labels." },
+    tools: { who: "DAK MCP tools", title: "MCP tools: the hands", text: "13 remote servers hosted by Google (BigQuery, Cloud SQL, Cloud Storage, Dataform, Composer, Spark, Dataflow, Knowledge Catalog and more). They let the agent list tables, read schemas, dry-run and run queries, and create resources, <b>with your IAM permissions</b>." },
+    gcp: { who: "Your GCP project", title: "Real resources, real data", text: "Datasets, tables, connections, dbt models, scheduled jobs: real things in your project, with code saved to git so they can be reviewed and run again." }
+  };
+  var dakSteps = [
+    { who: "You", title: "Ask for an outcome", nodes: ["you"], edges: ["e1"],
+      text: "Plain language, the way you'd brief a colleague. No SQL, no console clicks.",
+      code: '<span class="c"># prompt</span>\n<span class="b">Bring the HR employees table from Cloud SQL into BigQuery\nBronze. Copy it exactly, pick up only changes next time, and\nmake sure running it twice never duplicates anything.</span>' },
+    { who: "Agent + skills", title: "Read the know-how and plan", nodes: ["agent", "skills"], edges: ["e1", "e2"],
+      text: "The agent loads the relevant DAK skills and drafts a plan that follows Google's practice: a federated query for the database, an <code>updated_at</code> watermark for increments, and a guard against duplicates.",
+      code: '<span class="c">skills loaded</span>\n  gcp-pipeline-resource-provisioning\n  bigquery-optimization\n  accidental-data-loss-prevention\n<span class="y">PLAN</span>  create dataset bronze_hr · load hris.employees\n      incremental on updated_at · NOT EXISTS guard' },
+    { who: "You", title: "Approve the plan", nodes: ["you"], edges: [],
+      text: "Nothing is created until you say so. This is where the engineer's judgement goes: correct the design, tighten the rules, or approve.",
+      code: '<span class="b">&gt; Looks good. Go ahead.</span>' },
+    { who: "Agent + MCP tools", title: "Act in the project", nodes: ["agent", "tools", "gcp"], edges: ["e2", "e3"],
+      text: "Through the MCP tools the agent checks the source, dry-runs the query to show its cost, then creates and loads, with your permissions only.",
+      code: '<span class="c">cloudsql.list_tables</span>    hris: departments, employees\n<span class="c">bigquery.dry_run</span>         0 B billed (federated)\n<span class="c">bigquery.create_dataset</span>  bronze_hr  labels: project=eie-poc\n<span class="c">bigquery.execute_sql</span>     <span class="g">+200 rows</span> → bronze_hr.hris__employees' },
+    { who: "Agent → you", title: "Prove it and report", nodes: ["gcp", "agent", "you"], edges: ["e3", "e2", "e1"],
+      text: "The agent runs the load again to prove it's safe, saves the SQL to git, and reports in a few lines. A durable pipeline, from one prompt.",
+      code: '<span class="c">re-run</span>                   <span class="g">+0 rows</span>  (idempotent ✓)\n<span class="c">saved</span>                    pipeline/ingest/hris__employees.sql\n<span class="y">DONE</span>  source 200 = bronze 200 · 0 B scanned' }
+  ];
+  function lightFlow(nodes, edges) {
+    flow.classList.toggle("playing", nodes.length > 0);
+    Array.prototype.forEach.call(flow.querySelectorAll(".node"), function (n) { n.classList.toggle("lit", nodes.indexOf(n.dataset.node) >= 0); });
+    Array.prototype.forEach.call(flow.querySelectorAll(".arrow"), function (a) { a.classList.toggle("lit", edges.indexOf(a.dataset.edge) >= 0); });
+  }
+  var dakDetail = document.getElementById("dakDetail");
+  var dakPlayer = makePlayer({
+    list: "dakSteps", detail: "dakDetail", play: "dakPlay", prev: "dakPrev", next: "dakNext", playLabel: "▶ Play",
+    steps: dakSteps, delay: 4200,
+    onStep: function (s) { lightFlow(s.nodes, s.edges); },
+    showIntro: function () {
+      dakDetail.innerHTML = '<span class="who">How it works</span><h3>One prompt, five moves</h3><p>Press <b>Play</b> to watch a real POC prompt travel from you, through the agent and the kit, into BigQuery and back. Or click any box in the diagram.</p>';
+    }
+  });
+  Array.prototype.forEach.call(flow.querySelectorAll(".node"), function (n) {
+    n.addEventListener("click", function () {
+      dakPlayer.stop();
+      var d = nodeInfo[n.dataset.node];
+      Array.prototype.forEach.call(document.querySelectorAll("#dakSteps button"), function (b) { b.classList.remove("on"); });
+      lightFlow([n.dataset.node], []);
+      dakDetail.innerHTML = '<span class="who">' + d.who + '</span><h3>' + d.title + '</h3><p>' + d.text + '</p>';
+    });
+  });
+
+  /* Two modes */
+  var modes = {
+    pap: {
+      prompt: "Consolidate the HR database, the daily badge files and the policy PDF into BigQuery. Load only what's new each time, never duplicate, and keep all the code in the repo.",
+      flow: ["Prompt", "Plan", "You approve", "Build", "Test", "Runs daily"],
+      leaves: [["What's left behind", "Datasets, tables, load SQL and dbt models, all in git"], ["Best for", "Anything you'll need again tomorrow"]],
+      side: '<h3 style="font-size:1.05rem">Pipeline as Prompt</h3><p class="sub">The prompt is the <b>specification</b>. The agent provisions services and builds a pipeline that keeps running without it. This is what POC 1 and POC 2 test: how much of a real build a prompt can carry, and how often the engineer has to step in.</p>'
+    },
+    pap2: {
+      prompt: "Using what's already in BigQuery, how many people badged in at each office each week in October? Don't create anything.",
+      flow: ["Prompt", "Agent writes a query", "Dry-run", "Answer"],
+      leaves: [["What's left behind", "Nothing: no tables, no jobs, no code to maintain"], ["Best for", "One-off and ad-hoc questions, exploration"]],
+      side: '<h3 style="font-size:1.05rem">Prompt as Pipeline</h3><p class="sub">The prompt <b>is</b> the pipeline. The agent reads the data where it already sits and answers in minutes, with nothing provisioned. It works once data is consolidated, which is why POC 1 comes first.</p>'
+    }
+  };
+  function showMode(m) {
+    var d = modes[m];
+    document.getElementById("modePane").innerHTML =
+      '<div class="bubble"><span class="who">You</span>' + esc(d.prompt) + '</div>' +
+      '<div class="mini-flow">' + d.flow.map(function (f) { return '<span>' + esc(f) + '</span>'; }).join('<i>→</i>') + '</div>' +
+      '<div class="leaves">' + d.leaves.map(function (l) { return '<div><b>' + esc(l[0]) + '</b>' + esc(l[1]) + '</div>'; }).join("") + '</div>';
+    document.getElementById("modeSide").innerHTML = d.side;
+  }
+  function wireTabs(id, attr, fn) {
+    var tabs = document.getElementById(id).querySelectorAll("button");
+    Array.prototype.forEach.call(tabs, function (b) {
+      b.addEventListener("click", function () {
+        Array.prototype.forEach.call(tabs, function (x) { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b ? "true" : "false"); });
+        fn(b.dataset[attr]);
+      });
+    });
+  }
+  wireTabs("modeTabs", "mode", showMode); showMode("pap");
+
+  /* Skills explorer */
+  var skillGroups = [
+    ["Pipelines & transformation", ["dbt-bigquery", "dataform-bigquery", "gcp-data-pipelines", "gcp-pipeline-orchestration", "gcp-pipeline-resource-provisioning", "schema-mapping", "data-autocleaning"]],
+    ["BigQuery", ["bigquery-optimization", "bigquery-troubleshooting", "bigquery-observability", "bigquery-ai-ml", "bigquery-bigframes", "bigquery-data-transfer-service", "bigquery-graph-author", "bigquery-graph-query"]],
+    ["Airflow (Composer)", ["gcp-managed-airflow-dag-authoring", "gcp-managed-airflow-migrations", "gcp-managed-airflow-recommendations", "gcp-composer-troubleshooting"]],
+    ["Spark & Dataflow", ["gcp-spark", "gcp-spark-observability", "gcp-spark-troubleshooting", "gcp-managed-spark-upgrades", "gcp-dataflow"]],
+    ["Storage", ["google-cloud-storage-basics", "google-cloud-storage-bucket-architect", "google-cloud-storage-fuse", "gcs-security-assessment"]],
+    ["Databases", ["cloud-databases-onboarding", "bigtable-basics"]],
+    ["Catalog & context", ["discover-assets", "curate-context", "federate-lakehouse-catalog"]],
+    ["Safety & cost", ["accidental-data-loss-prevention", "enforcing-resource-attribution"]],
+    ["Apps, ML, notebooks", ["building-data-apps", "ml-best-practices", "notebook-guidance", "managing-python-dependencies"]],
+    ["Setup", ["dak-setup", "resolving-mcp-region-configs"]]
+  ];
+  var sg = document.getElementById("skillGroups"), sl = document.getElementById("skillList");
+  skillGroups.forEach(function (g, k) {
+    var b = document.createElement("button");
+    b.className = "chip"; b.type = "button";
+    b.textContent = g[0] + " · " + g[1].length;
+    b.addEventListener("click", function () {
+      Array.prototype.forEach.call(sg.children, function (x) { x.classList.toggle("on", x === b); });
+      sl.innerHTML = g[1].map(function (s) { return "<code>" + s + "</code>"; }).join("");
+    });
+    sg.appendChild(b);
+    if (k === 0) b.click();
+  });
+
+  /* ---------- 2. GCP map ---------- */
+  var stages = [
+    { name: "Sources", k: "The farms: where data lives today", svcs: [
+      { n: "Cloud SQL", poc: 1, what: "Managed PostgreSQL, MySQL or SQL Server. An ordinary application database.", aws: "RDS", use: "The HR system: database <code>hris</code> with employees and departments." },
+      { n: "AlloyDB", what: "A faster, bigger PostgreSQL for demanding applications.", aws: "Aurora" },
+      { n: "Spanner", what: "A relational database spread across regions that stays up and consistent globally.", aws: "No direct match" },
+      { n: "Firestore", what: "A document (NoSQL) database for apps.", aws: "DynamoDB" },
+      { n: "Bigtable", what: "Huge wide-column NoSQL for IoT, time series, very high write rates.", aws: "DynamoDB / HBase" },
+      { n: "SAP · Salesforce · APIs", what: "Business applications outside Google Cloud.", aws: "Same systems" } ] },
+    { name: "Ingest", k: "The delivery truck: bring it in", svcs: [
+      { n: "Federated query", poc: 1, what: "BigQuery reads a Cloud SQL or AlloyDB database live with <code>EXTERNAL_QUERY</code>. No export, no copy job.", aws: "Redshift federated query", use: "How POC 1 reads the HR database into Bronze." },
+      { n: "Data Transfer Service", what: "Scheduled, managed loads from SaaS tools, S3 and other warehouses.", aws: "AppFlow" },
+      { n: "Datastream", what: "Streams every database change continuously (change data capture).", aws: "DMS" },
+      { n: "Pub/Sub", what: "A real-time message queue for events.", aws: "Kinesis / SNS + SQS" },
+      { n: "Storage Transfer", what: "Bulk copy of files into Cloud Storage.", aws: "DataSync" } ] },
+    { name: "Store", k: "The store room: keep it in one place", svcs: [
+      { n: "Cloud Storage", poc: 1, what: "Files of any kind: the landing zone and data lake.", aws: "S3", use: "Bucket <code>eie-gcp-raw</code>: the daily badge files and the policy PDF." },
+      { n: "BigQuery", poc: 1, what: "The serverless warehouse. Tables you query with SQL, at any scale.", aws: "Redshift / Snowflake", use: "Datasets <code>bronze_hr</code>, <code>silver_hr</code>, <code>gold_hr</code>: the one place everything ends up." },
+      { n: "BigLake", what: "BigQuery tables over open files (Apache Iceberg) in Cloud Storage.", aws: "Lake Formation" } ] },
+    { name: "Transform", k: "The cooks: make it useful", svcs: [
+      { n: "BigQuery SQL", poc: 1, what: "SQL run inside BigQuery: the simplest transform engine.", aws: "Redshift SQL", use: "The Bronze load scripts in POC 1." },
+      { n: "dbt", poc: 1, what: "SQL models with tests and documentation, kept in git.", aws: "dbt", use: "Silver and Gold in POC 2." },
+      { n: "Dataform", what: "Google's built-in alternative to dbt.", aws: "None" },
+      { n: "Dataflow", what: "Large batch and streaming processing (Apache Beam). The fast-food counter.", aws: "Kinesis Analytics / Glue streaming" },
+      { n: "Spark", what: "Serverless Apache Spark for very heavy jobs. Extra cooks for big jobs.", aws: "EMR / Glue" } ] },
+    { name: "Orchestrate", k: "The head chef with the clock", svcs: [
+      { n: "Cloud Composer", what: "Managed Apache Airflow: run job A, then B, then C, on a schedule. Always on, so it costs money even idle.", aws: "MWAA" },
+      { n: "Workflows · Scheduler", what: "Light chaining and cron-style triggers.", aws: "Step Functions · EventBridge" },
+      { n: "Scheduled queries", what: "The simplest scheduling, inside BigQuery or Dataform.", aws: "Redshift scheduled queries" } ] },
+    { name: "Govern", k: "The manager's ledger", svcs: [
+      { n: "Knowledge Catalog", what: "Formerly Dataplex. Catalog, lineage and data quality: what you have, whether it's good. DAK uses it to discover assets.", aws: "Glue Catalog / DataZone" },
+      { n: "Sensitive Data Protection", what: "Finds and masks personal data; policy tags restrict columns.", aws: "Macie" } ] },
+    { name: "Serve & AI", k: "The dish on the table", svcs: [
+      { n: "Gemini (Vertex AI)", poc: 1, what: "Google's AI models, callable from BigQuery SQL.", aws: "Bedrock", use: "Reads the policy PDF and extracts its text in POC 1." },
+      { n: "BigQuery ML", what: "Train and run ML models with SQL.", aws: "Redshift ML" },
+      { n: "Looker", what: "Dashboards and BI (Looker Studio is the free version).", aws: "QuickSight" },
+      { n: "Notebooks", what: "Explore data interactively. The tasting spoon.", aws: "SageMaker notebooks" } ] }
+  ];
+  var foundation = [
+    { n: "Project", poc: 1, what: "The container for every resource, bill and permission.", aws: "Account", use: "Sandbox project <code>eie-gcp</code>." },
+    { n: "Region", poc: 1, what: "Where the data physically sits. Keep a pipeline in one region.", aws: "Region", use: "<code>asia-south1</code> (Mumbai)." },
+    { n: "IAM · service accounts", poc: 1, what: "Who may do what. Service accounts are robot identities for pipelines.", aws: "IAM roles", use: "<code>dak-pipeline</code>: the agent's least-privilege identity, no key files." },
+    { n: "Billing budget", poc: 1, what: "Spending alerts at chosen thresholds.", aws: "AWS Budgets", use: "Monthly budget with email alerts." },
+    { n: "Secret Manager", what: "A safe store for passwords and keys.", aws: "Secrets Manager" }
+  ];
+  var svcDetail = document.getElementById("svcDetail");
+  var allBtns = [];
+  function showSvc(s, stageName, btn) {
+    allBtns.forEach(function (b) { b.classList.toggle("on", b === btn); });
+    svcDetail.innerHTML =
+      '<div class="cell"><b>' + esc(stageName) + '</b><div class="name">' + esc(s.n) + '</div><p class="sub" style="margin-top:4px">' + s.what + '</p></div>' +
+      '<div class="cell"><b>If you know AWS</b>' + esc(s.aws) + '</div>' +
+      '<div class="cell"><b>In our POC</b>' + (s.poc ? '<span class="pill yes">Used</span> ' + s.use : '<span class="sub">Not used in this POC.</span>') + '</div>';
+  }
+  function makeSvc(s, stageName) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "svc" + (s.poc ? " poc" : ""); b.textContent = s.n;
+    b.addEventListener("click", function () { showSvc(s, stageName, b); });
+    allBtns.push(b); return b;
+  }
+  var stagesEl = document.getElementById("stages");
+  stages.forEach(function (st) {
+    var d = document.createElement("div"); d.className = "stage";
+    d.innerHTML = '<h3>' + esc(st.name) + '</h3><span class="k">' + esc(st.k) + '</span>';
+    st.svcs.forEach(function (s) { d.appendChild(makeSvc(s, st.name)); });
+    stagesEl.appendChild(d);
+  });
+  var fEl = document.getElementById("foundation");
+  foundation.forEach(function (s) { fEl.appendChild(makeSvc(s, "Foundation")); });
+  showSvc(stages[2].svcs[1], "Store", allBtns.filter(function (b) { return b.textContent === "BigQuery"; })[0]);
+  document.getElementById("onlyPoc").addEventListener("change", function (e) {
+    stagesEl.parentNode.classList.toggle("only-poc", e.target.checked);
+  });
+
+  /* ---------- 3. Problem ---------- */
+  var islandsEl = document.getElementById("islands");
+  var pains = [
+    { who: "All three systems", title: "Three places, three formats", isl: ["hr", "badge", "policy"],
+      text: "A database table, a folder of daily JSON files and a PDF. No single query can see them together, so today someone exports all three into a spreadsheet." },
+    { who: "HR system + badge system", title: "The only link is a badge number", isl: ["hr", "badge"],
+      text: "A swipe says <code>B7844</code>, not Karan. Getting from a swipe to a person, a department and an office takes several joins, and not every swipe or every employee lines up neatly." },
+    { who: "Badge system + policy", title: "Time is tricky", isl: ["badge", "policy", "hr"],
+      text: "Swipes are in local office time (<code>+05:30</code>), HR changes are stamped in UTC, and the policy says <i>late after 09:30 IST</i>. Get the conversion wrong and the wrong people are marked late." },
+    { who: "Policy document", title: "The rules live in prose", isl: ["policy"],
+      text: "“Three days per week”, “after 09:30”, “more than four late arrivals”, and who is in scope, are written for people. When the policy changes, someone rereads the PDF and rebuilds the spreadsheet." },
+    { who: "HR system + badge system", title: "Real exports are messy", isl: ["badge", "hr"],
+      text: "Repeated lines, formats that drift, fields that go missing. Nobody has measured how much, so nobody knows how far to trust the answer. Finding out is the first job of POC 1." },
+    { who: "HR system", title: "It changes all month", isl: ["hr", "badge"],
+      text: "People join, move department and leave mid-month, and a new badge file lands every day. A one-off monthly export is out of date the day after it's made." },
+    { who: "The result", title: "Slow, manual, and impossible to audit", isl: ["hr", "badge", "policy"],
+      text: "A spreadsheet can't show where a number came from, personal data gets copied into files, and the Decision Copilot can't use it at all. HR gets an answer it can't fully trust, once a month, at best." }
+  ];
+  function lightIslands(isl, upto) {
+    islandsEl.classList.toggle("playing", isl.length > 0);
+    Array.prototype.forEach.call(islandsEl.querySelectorAll(".island"), function (el) {
+      el.classList.toggle("lit", isl.indexOf(el.dataset.island) >= 0);
+      var pins = el.querySelector(".pins"); pins.innerHTML = "";
+      for (var k = 0; k <= upto; k++) {
+        if (pains[k].isl.indexOf(el.dataset.island) >= 0) {
+          var p = document.createElement("span"); p.className = "pin"; p.textContent = k + 1; pins.appendChild(p);
+          (function (pp) { requestAnimationFrame(function () { requestAnimationFrame(function () { pp.classList.add("show"); }); }); })(p);
+        }
+      }
+    });
+  }
+  var painDetail = document.getElementById("painDetail");
+  makePlayer({
+    list: "painSteps", detail: "painDetail", play: "painPlay", prev: "painPrev", next: "painNext", playLabel: "▶ Try to answer it",
+    steps: pains, delay: 4600,
+    onStep: function (s, i) { lightIslands(s.isl, i); },
+    showIntro: function () {
+      painDetail.innerHTML = '<span class="who">The challenge</span><h3>Was Karan compliant in October?</h3><p>You'd need his status from the HR system, every swipe for badge <code>B7844</code> from the daily files, and the thresholds from the PDF. Press <b>Try to answer it</b> to walk through what gets in the way.</p>';
+    }
+  });
+
+  /* Today vs needed */
+  var needViews = {
+    today: '<div class="compare" style="margin-top:6px"><div class="card today"><h3>Today: a monthly spreadsheet</h3><ul class="ticks">' +
+      '<li>Someone exports three systems by hand, once a month</li><li>Matching and rules applied in formulas, differently each time</li><li>No way to trace a number back to its source</li><li>Names and emails copied into files and email</li><li>The Copilot can\'t use it</li></ul></div>' +
+      '<div class="card"><h3>What it costs</h3><p class="sub" style="margin-top:6px">Days of effort every month, an answer that is already stale when it arrives, and decisions about people based on numbers nobody can check. And every new question starts the whole process again.</p></div></div>',
+    need: '<div class="compare" style="margin-top:6px"><div class="card needed"><h3>One table, refreshed daily, that shows its working</h3><ul class="ticks">' +
+      '<li><b>The answer</b>: compliant yes or no, with the reason, per employee per month</li>' +
+      '<li><b>Two audiences</b>: HR leads monthly; the Decision Copilot any time</li>' +
+      '<li><b>Fresh</b>: loaded daily, only new data each day</li>' +
+      '<li><b>Trustworthy</b>: every number traces back to a source row; counts reconcile</li>' +
+      '<li><b>Fair</b>: only people the policy applies to (active for the whole month)</li>' +
+      '<li><b>Rules as data</b>: thresholds approved by HR, changeable without code</li>' +
+      '<li><b>Private</b>: personal data tagged; least-privilege access</li></ul></div>' +
+      '<div class="card"><h3>What it looks like</h3><div class="table-scroll"><table class="out"><thead><tr><th>Employee</th><th>Office days</th><th>Late</th><th>Compliant</th><th>Why</th></tr></thead><tbody>' +
+      '<tr><td>E1xxx · Sales</td><td>9</td><td>6</td><td><span class="pill no">No</span></td><td>Under 3 days a week; more than 4 late arrivals</td></tr>' +
+      '<tr><td>E1yyy · Engineering</td><td>15</td><td>1</td><td><span class="pill yes">Yes</span></td><td></td></tr>' +
+      '<tr><td>E1zzz · Finance</td><td>14</td><td>5</td><td><span class="pill no">No</span></td><td>More than 4 late arrivals</td></tr>' +
+      '</tbody></table></div><p class="note">Illustrative rows, not real results. The real table is the output of POC 2.</p></div></div>'
+  };
+  function showNeed(v) { document.getElementById("needPane").innerHTML = needViews[v]; }
+  wireTabs("needTabs", "v", showNeed); showNeed("today");
+
+  /* ---------- Active section in the nav ---------- */
+  var navLinks = document.querySelectorAll(".nav a[href^='#']");
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          Array.prototype.forEach.call(navLinks, function (a) { a.classList.toggle("on", a.getAttribute("href") === "#" + en.target.id); });
+        }
+      });
+    }, { rootMargin: "-40% 0px -55% 0px" });
+    ["dak", "gcp", "problem", "roadmap"].forEach(function (id) { io.observe(document.getElementById(id)); });
+  }
+})();
+</script>
+</body>
+</html>
