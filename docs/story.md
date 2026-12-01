@@ -61,10 +61,10 @@ The kit costs nothing. You pay only for the GCP services the agent uses, and thi
 | In one line | The prompt **builds** a pipeline | The prompt **is** the pipeline |
 | The AI works at | Build time | Run time |
 | You give | A requirement, over a few prompts | The same requirement, as one prompt |
-| You get | Bronze, Silver and Gold, with load SQL and dbt models in git, running every day | Only the Gold table, written by the agent through the DAK connectors; no pipeline code |
-| Your role | Approve the plan and design; check the tests | Approve the rules and the SQL; check the table |
+| You get | Bronze, Silver and Gold, with load SQL and dbt models in git, running every day | Only the Gold table: the coding agent reads through the DAK connectors and transforms itself; no pipeline, no infra |
+| Your role | Approve the plan and design; check the tests | Approve the rules and the method; check the table |
 | Refresh | The schedule runs the pipeline | Run the prompt again |
-| Repeatable | Exactly: same code, same result | To be measured: the agent may write different SQL next time |
+| Repeatable | Exactly: same code, same result | To be measured: the agent may work it out differently next time |
 | Example | "Consolidate the HR sources in BigQuery, incrementally and safely re-runnable" | "Work out who broke the attendance policy in October, straight from the sources, and write it to a Gold table" |
 | In this project | POC 1 (Bronze) and POC 2 (Silver, Gold) | One prompt from the sources to `gold_hr.attendance_compliance_by_prompt` ([the prompt](07-prompt-as-pipeline.md)) |
 

@@ -328,7 +328,7 @@ ol.does { margin: 6px 0 0; padding-left: 22px; font-size: 18px; display: grid; g
       </div>
       <div class="box you mode"><span class="k">Mode 2 · AI at run time</span><h3>Prompt as Pipeline</h3>
         <p class="hook">The prompt <b>is</b> the pipeline.</p>
-        <p><b>No pipeline.</b> Every time, <b>the prompt runs</b>: the agent uses DAK's connectors to read the sources, transform the data and write only the Gold table.</p>
+        <p><b>Only the coding agent.</b> Every time, <b>the prompt runs</b>: the agent reads the sources through DAK's connectors, transforms the data itself and writes only the Gold table. No pipeline, no infra.</p>
         <div class="bubble"><b>You</b>Work out who broke the attendance policy in October, straight from the sources, and write it to a Gold table.</div>
         <ul><li>Leaves behind: the Gold table, nothing else</li><li>Refresh: run the prompt again</li></ul>
       </div>
@@ -348,8 +348,8 @@ ol.does { margin: 6px 0 0; padding-left: 22px; font-size: 18px; display: grid; g
           <div class="chain"><span>Prompts build it</span><i>→</i><span class="cb">Bronze</span><i>→</i><span class="cs">Silver</span><i>→</i><span class="cg">Gold</span></div>
           <p>Code in git · runs every day on its own · POC 1 + POC 2</p></div>
         <div class="lane you"><span class="tag you">B · Prompt as Pipeline</span>
-          <div class="chain"><span>One prompt</span><i>→</i><span>Agent + DAK connectors read and transform</span><i>→</i><span class="cg">Gold</span></div>
-          <p>No code, no layers, no schedule · run the prompt again to refresh</p></div>
+          <div class="chain"><span>One prompt</span><i>→</i><span>Coding agent reads through connectors and transforms</span><i>→</i><span class="cg">Gold</span></div>
+          <p>Only the coding agent · no pipeline, no infra, no layers · run the prompt again to refresh</p></div>
       </div>
       <div class="box gold"><span class="k">Check both</span><h3>Same answer key</h3><p>Time, interventions, correctness, repeatability</p></div>
     </div>
@@ -363,19 +363,19 @@ ol.does { margin: 6px 0 0; padding-left: 22px; font-size: 18px; display: grid; g
   <h2>One prompt, sources to Gold</h2>
   <div class="body">
     <div class="grid2" style="grid-template-columns:1.25fr 1fr;align-items:stretch">
-      <div class="bubble big"><b>You · one prompt</b>I need HR's attendance answer as a Gold table, and I don't want a pipeline built for it. Use the Data Agent Kit connectors and work straight from the sources: the <code>hris</code> database, the October badge files and the policy PDF. Read the rules from the policy, work out who met it in October and who didn't, and write one table, <code>gold_hr.attendance_compliance_by_prompt</code>. Create nothing else. Show me the rules, the SQL and its cost first, and wait for my OK.</div>
+      <div class="bubble big"><b>You · one prompt</b>I need HR's attendance answer for October as a Gold table, made by you alone. No pipeline and no infrastructure for the transformation. Use the Data Agent Kit connectors to read the <code>hris</code> database, the October badge files and the policy PDF. Read the rules from the policy, do the transformation yourself, and write only one table, <code>gold_hr.attendance_compliance_by_prompt</code>. Show me the rules, your method and the first rows first, and wait for my OK.</div>
       <div class="box agent"><span class="k">What the agent does, through the connectors</span>
         <ol class="does">
           <li>Reads employees and departments from <b>Cloud SQL</b></li>
           <li>Reads the badge files from <b>Cloud Storage</b></li>
           <li>Reads the policy PDF and quotes each rule</li>
-          <li>Waits for your OK on rules, SQL and cost</li>
-          <li>Transforms in <b>BigQuery</b> and writes the Gold table</li>
-          <li>Drops anything temporary and reports the counts</li>
+          <li>Transforms the data itself, in the session</li>
+          <li>Waits for your OK on rules, method and preview</li>
+          <li>Writes only the Gold table to <b>BigQuery</b> and reports the counts</li>
         </ol>
       </div>
     </div>
-    <p class="foot">Shortened. The full prompt and what to check are on the <a href="07-prompt-as-pipeline.html">Prompt as Pipeline</a> page.</p>
+    <p class="foot">No connections, external tables, staging tables or jobs are created. Shortened; the full prompt and what to check are on the <a href="07-prompt-as-pipeline.html">Prompt as Pipeline</a> page.</p>
   </div>
 </section>
 
