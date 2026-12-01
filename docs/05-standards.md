@@ -19,18 +19,17 @@ eie-gcp-poc/
 │   ├── 01-data-agent-kit.md … 05-standards.md
 │   └── poc-flow.html       interactive POC flow
 ├── sample-data/            INPUT: synthetic source files. Never edited by hand or by the agent.
-│   ├── base/               loaded in step 1.2
-│   └── incremental/        loaded in step 1.8
+│   ├── base/               loaded when the sources were set up
+│   └── incremental/        loaded for the day-by-day test (POC 2, checkpoint 4)
 ├── infra/                  setup files that are not data (e.g. read-only DB user grants)
-├── pipeline/               OUTPUT of Pipeline as Prompt: code that keeps running
-│   ├── ingest/             POC 1: Bronze load SQL, full + incremental, one file per source
-│   ├── dbt/hr_attendance/  POC 2a: Silver and Gold (dbt project)
-│   └── run.sh              POC 2a: the run command, Bronze → Silver → Gold, no schedule
-├── prompt-as-pipeline/     POC 2b (later), Prompt as Pipeline: no code
-│   ├── prompts/            the business prompts, as typed
-│   └── runs/               one record per run
-├── records/                POC working documents: requirements, source inventory, design,
-│                           reconciliation, evidence log, pipeline-runs.md (one line per run)
+├── poc/
+│   ├── pipeline-as-prompt/
+│   │   ├── PROMPT.md       INPUT: the one build prompt (the only file we write)
+│   │   └── …               OUTPUT, built by the agent: README.md, run.sh, config/,
+│   │                       ingest/ (POC 1), dbt/hr_attendance/ (POC 2), docs/
+│   └── prompt-as-pipeline/
+│       └── PROMPT.md       INPUT: the one business prompt (later); nothing else, ever
+├── records/                POC evidence, written by people: evidence log, data setup
 └── tools/                  helper scripts (sample data generator)
 
 ../eie-gcp-answer-key/      OUTSIDE the project on purpose: used only to score the POC
@@ -39,10 +38,11 @@ eie-gcp-poc/
 | Rule | Why |
 |---|---|
 | Input data (`sample-data/`) is read-only | Results must be reproducible and comparable with the answer key |
-| Everything the agent generates as code goes in `pipeline/` | One place to review, commit and re-run |
-| The pipeline runs on command through `pipeline/run.sh`, which only calls saved code | Running it needs no prompt; a scheduler can call the same command later |
-| Prompt as Pipeline leaves no code: only prompts and run records in `prompt-as-pipeline/` | If it needs code, it is Pipeline as Prompt |
-| Decisions and evidence go in `records/` | They are the POC's proof |
+| Each mode starts from one `PROMPT.md` and nothing else | Whatever exists beyond the prompt was built by the agent |
+| Everything the pipeline needs is code under `poc/pipeline-as-prompt/` | One place to review, commit and re-run |
+| The pipeline runs through `./run.sh`, which calls only saved code | Day by day it needs no prompt and no AI; a scheduler can call the same command later |
+| Prompt as Pipeline leaves no files: `poc/prompt-as-pipeline/` only ever holds its prompt | If it needs code, it is Pipeline as Prompt |
+| Pipeline documents (inventory, design, reconciliation) live with the pipeline, in its `docs/`; POC evidence goes in `records/` | Each lives next to what it describes |
 | The answer key never lives inside the project | The agent must find the issues itself |
 | No secrets in any file | Passwords are typed at prompts; credentials come from gcloud |
 
@@ -57,7 +57,7 @@ eie-gcp-poc/
 | Landing bucket | `<project>-raw` | `eie-gcp-raw` |
 | Cloud SQL instance (source) | `<system>-ops` | `hr-ops` |
 | Service account | `<role>` | `dak-pipeline` |
-| BigQuery dataset | `<layer>_<domain>` | `bronze_hr`, `silver_hr`, `gold_hr` |
+| BigQuery dataset | `<layer>_<domain>` | `bronze_hr`, `silver_hr`, `gold_hr`, and `ops_hr` for pipeline metadata |
 | BigQuery connection | `<target>-conn` | `hr-ops-conn`, `lake-conn` |
 | Database users | purpose-based | `bq_reader` (read-only) |
 
@@ -68,7 +68,7 @@ eie-gcp-poc/
 | `project` | `eie-poc` |
 | `owner` | `pitcrew` |
 | `env` | `sandbox` |
-| `layer` | `bronze` / `silver` / `gold` (datasets only) |
+| `layer` | `bronze` / `silver` / `gold` / `ops` (datasets only) |
 
 Teardown finds resources by `project=eie-poc`. Anything without the label is a bug.
 
@@ -104,6 +104,7 @@ gs://eie-gcp-raw/
 | Gold: dimension | `dim_<entity>` | `dim_employee` |
 | Gold: fact | `fct_<event>` (grain in the description) | `fct_daily_attendance` |
 | Gold: mart | business name | `attendance_compliance` |
+| Ops: metadata | plain name | `load_watermarks`, `file_manifest`, `pipeline_runs` |
 
 ### Columns
 
@@ -138,14 +139,14 @@ Big Bronze tables are **partitioned by `DATE(_loaded_at)`**.
 | **Types** | Source types; **files as STRING** (plus `_raw JSON` for JSON) | Proper types (DATE, TIMESTAMP, BOOL…) | Proper types |
 | **Bad rows** | Kept as they are | Sent to `quarantine_*` with a reason, **never dropped** | — |
 | **Business rules** | None | **None** | Only here, and thresholds come from reference data (`policy_rules`), never hard-coded |
-| **Built by** | Ingest SQL in `pipeline/ingest/` | dbt `models/staging` | dbt `models/marts` |
+| **Built by** | Ingest SQL in `ingest/` | dbt `models/staging`, `models/intermediate` | dbt `models/marts` |
 | **Who reads it** | Engineers | Engineers, analysts | Business, Copilot, BI |
 
 ### Load rules
 
 1. **Full load first, then incremental.** Databases use an `updated_at` watermark; files use "path not loaded yet".
 2. **Idempotent:** running a load twice adds nothing the second time.
-3. **Reconcile:** source counts must equal Bronze counts, written to `records/reconciliation.md`.
+3. **Reconcile:** source counts must equal Bronze counts, written to the pipeline's `docs/reconciliation.md`.
 4. **Dry-run first:** every BigQuery query is dry-run, and its bytes reported, before it runs.
 
 ---
@@ -165,14 +166,14 @@ Big Bronze tables are **partitioned by `DATE(_loaded_at)`**.
 
 ## 7. Working with the agent
 
-Every prompt follows the same loop:
+One prompt, with checkpoints. Between checkpoints the agent follows the same loop:
 
 ```
-1. Prompt states the goal, the inputs, the standards to follow and the "done when"
+1. The prompt states the goal, the inputs, the standards and what "done" means
 2. Agent shows a PLAN (resources, commands, SQL) ─── you approve or correct
-3. Agent executes; saves code to pipeline/ and documents to records/
-4. Agent verifies (counts, tests, dry-run bytes) and reports
-5. You tick "done when" and fill one row of records/evidence-log.md
+3. Agent executes; saves all code and documents under poc/pipeline-as-prompt/
+4. Agent verifies (counts, tests, dry-run bytes) and reports at the checkpoint
+5. You check it and fill one row of records/evidence-log.md
 ```
 
 | Do | Don't |
@@ -181,7 +182,7 @@ Every prompt follows the same loop:
 | Point it to this page: *"Follow docs/05-standards.md"* | Repeat naming rules in every prompt |
 | Ask it to dry-run and report bytes | Accept queries that scan more than needed |
 | Make it list resources before deleting | Approve a delete you haven't seen listed |
-| Keep its generated code in `pipeline/` | Accept one-off SQL run only in the console |
+| Keep its generated code under `poc/pipeline-as-prompt/` | Accept one-off SQL run only in the console |
 | Record every time you had to step in | Hide corrections. They're the most useful evidence. |
 
 ---
@@ -194,7 +195,7 @@ Every prompt follows the same loop:
 | Always-on services | Only Cloud SQL `db-f1-micro`. **Stop it between sessions**, delete it at the end. |
 | Not used in the POC | Composer, Bigtable, Datastream, Dataflow |
 | BigQuery | Dry-run first; select columns, not `*`, outside Bronze loads |
-| Teardown | Same day; find resources by label `project=eie-poc` |
+| Teardown | After Prompt as Pipeline; pause (stop Cloud SQL) until then. Find resources by label `project=eie-poc` |
 
 ---
 
@@ -202,18 +203,18 @@ Every prompt follows the same loop:
 
 | Rule | Example |
 |---|---|
-| One commit per completed POC step | `poc1 step 1.5: cloud sql to bronze (full + incremental)` |
-| Commit `pipeline/`, `records/`, `docs/`; never the answer key | |
+| One commit per checkpoint | `poc1 checkpoint 2: bronze built and reconciled` |
+| Commit `poc/`, `records/`, `docs/`; never the answer key | |
 | Docs are numbered in reading order, one topic per page | `06-…md` for the next topic |
 | Each doc says who it is for in its opening lines | |
 | Every doc ends with Previous/Next links | |
 
 ---
 
-## 10. Definition of done (every step)
+## 10. Definition of done (every checkpoint)
 
-- [ ] The step's "done when" checklist in the [POC Plan](03-poc-plan.md) is fully ticked
-- [ ] Code saved in `pipeline/`, documents in `records/`
+- [ ] The stage's "done when" checklist in the [POC Plan](03-poc-plan.md) is fully ticked
+- [ ] Code and documents saved under `poc/pipeline-as-prompt/`
 - [ ] Names and labels follow this page
 - [ ] Counts reconciled or tests passing
 - [ ] One evidence-log row filled: prompts, time, interventions, cost
@@ -221,4 +222,4 @@ Every prompt follows the same loop:
 
 ---
 
-*Previous: [Setup Runbook](04-setup-runbook.md) · Next: [POC 1 Prompts](06-poc1-prompts.md)*
+*Previous: [Setup Runbook](04-setup-runbook.md) · Next: [Pipeline as Prompt](06-pipeline-as-prompt.md)*

@@ -11,7 +11,7 @@ nav_order: 5
 |---|---|---|
 | **A** | Local tools, sign-in, project, billing, budget, Data Agent Kit | **You, by hand, once** |
 | **B** | APIs, service account, bucket, Cloud SQL, loading the sample data (POC steps 0 and 1.2) | Agent from your prompts; you approve |
-| **C** | BigQuery datasets and connections (POC steps 1.5–1.7) | Agent from your prompts; you approve |
+| **C** | BigQuery datasets and connections (built in POC 1) | The agent, from the build prompt; you approve |
 | **D** | Teardown | Agent lists everything; you confirm |
 
 **Shell:** the commands are bash. On Windows, run them in **Git Bash** or **Cloud Shell**, not PowerShell. Run them from the folder that contains `eie-gcp-poc/`.
@@ -102,7 +102,7 @@ gcloud iam service-accounts add-iam-policy-binding $SA_EMAIL \
 gcloud projects add-iam-policy-binding $PROJECT_ID \
   --member="user:${ME}" --role=roles/mcp.toolUser --condition=None
 ```
-From step 1.5 on, the pipeline runs **as the service account**:
+From the build onwards, the pipeline runs **as the service account**:
 ```bash
 gcloud config set auth/impersonate_service_account $SA_EMAIL
 gcloud auth application-default login --impersonate-service-account=$SA_EMAIL
@@ -158,11 +158,11 @@ To save money between work sessions: `gcloud sql instances patch $SQL_INSTANCE -
 
 ---
 
-## Part C: BigQuery resources (POC steps 1.5–1.7)
+## Part C: BigQuery resources (built in POC 1)
 
 The agent creates these while it builds POC 1. Check its plan against this list.
 
-### C1. Datasets, one per layer (step 1.5)
+### C1. Datasets, one per layer
 ```bash
 for LAYER in bronze silver gold; do
   bq --location=$REGION mk --dataset \
@@ -171,7 +171,7 @@ for LAYER in bronze silver gold; do
 done
 ```
 
-### C2. Connection to Cloud SQL (step 1.5)
+### C2. Connection to Cloud SQL
 ```bash
 bq mk --connection --location=$REGION --project_id=$PROJECT_ID \
   --connection_type=CLOUD_SQL \
@@ -184,7 +184,7 @@ gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:${CO
 ```
 Federated queries then use `EXTERNAL_QUERY('asia-south1.hr-ops-conn', '...')`.
 
-### C3. Connection for files and Gemini (steps 1.6–1.7)
+### C3. Connection for files and Gemini
 ```bash
 bq mk --connection --location=$REGION --project_id=$PROJECT_ID --connection_type=CLOUD_RESOURCE lake-conn
 
@@ -207,16 +207,16 @@ This one connection backs the badge external table, the PDF object table and the
 
 ---
 
-## Part D: teardown (after POC 2b)
+## Part D: teardown (after Prompt as Pipeline)
 
-Between POC 2a and POC 2b, **pause instead**: `gcloud sql instances patch $SQL_INSTANCE --activation-policy=NEVER`. POC 2b needs Bronze and 2a's Gold. When everything is done:
+Until Prompt as Pipeline has run, **pause instead**: `gcloud sql instances patch $SQL_INSTANCE --activation-policy=NEVER`. It needs Bronze and the pipeline's Gold. When everything is done:
 
 ```bash
 gcloud config unset auth/impersonate_service_account
 gcloud storage ls --project=$PROJECT_ID; bq ls --project_id=$PROJECT_ID     # list first, then confirm
 
 gcloud sql instances delete $SQL_INSTANCE --quiet
-for D in bronze_hr silver_hr gold_hr; do bq rm -r -f -d ${PROJECT_ID}:$D; done
+for D in bronze_hr silver_hr gold_hr ops_hr; do bq rm -r -f -d ${PROJECT_ID}:$D; done
 bq rm -f --connection ${PROJECT_ID}.${REGION}.hr-ops-conn
 bq rm -f --connection ${PROJECT_ID}.${REGION}.lake-conn
 gcloud storage rm -r gs://$BUCKET
@@ -224,7 +224,7 @@ gcloud storage rm -r gs://$BUCKET
 # or remove everything at once (the project can be restored for 30 days)
 # gcloud projects delete $PROJECT_ID
 ```
-Keep the `pipeline/` code, the `records/` documents and the evidence log in git. They are the deliverables.
+Keep `poc/` (the prompts and the pipeline the agent built) and `records/` in git. They are the deliverables.
 
 ---
 

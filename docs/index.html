@@ -213,6 +213,7 @@ table.t small { display: block; color: var(--muted); font-size: 16px; }
 .chain .cg { background: var(--gold-soft); color: var(--gold); border-color: transparent; font-weight: 600; }
 .lane p { font-size: 15px; color: var(--muted); }
 .bubble.big { font-size: 19px; line-height: 1.5; padding: 18px 22px; margin-top: 0; }
+.tagx { font-family: var(--font-mono); font-size: 12px; background: var(--agent-soft); color: var(--agent); border-radius: 6px; padding: 2px 6px; margin-left: 4px; white-space: nowrap; }
 ol.does { margin: 6px 0 0; padding-left: 22px; font-size: 18px; display: grid; gap: 8px; color: var(--ink); }
 
 /* ---------- Control bar ---------- */
@@ -317,19 +318,19 @@ ol.does { margin: 6px 0 0; padding-left: 22px; font-size: 18px; display: grid; g
 <!-- 4 -->
 <section class="slide" data-title="Two ways to use it">
   <span class="kick">01 · Two ways to use it</span>
-  <h2>Same kit. AI at build time, or at run time.</h2>
+  <h2>Build the pipeline once, or prompt every time</h2>
   <div class="body">
     <div class="grid2">
-      <div class="box agent mode"><span class="k">Mode 1 · AI at build time · for data engineers</span><h3>Pipeline as Prompt</h3>
-        <p class="hook">The prompt <b>builds</b> a pipeline.</p>
-        <p><b>Prompt once.</b> The agent builds the load SQL and dbt models, you approve. From then on <b>only the pipeline runs</b>, every day, with no prompt.</p>
-        <div class="bubble"><b>Data engineer</b>Consolidate the HR sources into BigQuery. Only new data each time, never duplicates.</div>
-        <ul><li>Leaves behind: Bronze, Silver, Gold, code in git; run by one command, or a schedule later</li><li>Best for: data needed every day, audited, at scale</li></ul>
+      <div class="box agent mode"><span class="k">Now · AI once, at build time · data engineers</span><h3>Pipeline as Prompt</h3>
+        <p class="hook">One prompt builds <b>one complete pipeline</b>, once.</p>
+        <p>The agent builds it the way an expert data engineer would: sources → Bronze → Silver → Gold, with tests, docs and one run command. Then <b>the pipeline does the work, day by day, whenever needed, with no AI</b>.</p>
+        <div class="bubble"><b>Data engineer · one brief</b>Build the HR attendance pipeline on GCP to production standard: incremental, tested, documented, one command to run.</div>
+        <ul><li>Leaves behind: a complete pipeline in git, run with <code>./run.sh</code></li><li>Best for: data needed every day, audited, at scale</li></ul>
       </div>
-      <div class="box you mode"><span class="k">Mode 2 · AI at run time · for business users</span><h3>Prompt as Pipeline</h3>
+      <div class="box you mode"><span class="k">Later · AI every time, at run time · business users</span><h3>Prompt as Pipeline</h3>
         <p class="hook">The prompt <b>is</b> the pipeline.</p>
-        <p><b>Replaces data engineering.</b> A business user asks in plain words; DAK's <b>skills and connectors</b> do the work. Every time, the prompt runs and writes only the Gold table. No pipeline, no infra.</p>
-        <div class="bubble"><b>HR lead</b>Who didn't follow our attendance policy in October, and why? Save it as a table we can use.</div>
+        <p>A business user asks in plain words; DAK's <b>skills and connectors</b> do the data engineering in the session. Each time, the prompt runs again and writes only the Gold table. Nothing is built.</p>
+        <div class="bubble"><b>HR lead · one question</b>Who didn't follow our attendance policy in October, and why? Save it as a table we can use.</div>
         <ul><li>Leaves behind: the Gold table, nothing else</li><li>Refresh: run the prompt again</li></ul>
       </div>
     </div>
@@ -337,45 +338,32 @@ ol.does { margin: 6px 0 0; padding-left: 22px; font-size: 18px; display: grid; g
 </section>
 
 <!-- 5 -->
-<section class="slide" data-title="How the POCs use the two modes">
-  <span class="kick">01 · Two ways to use it</span>
-  <h2>POC 2: the pipeline now, the prompt later</h2>
+<section class="slide" data-title="Pipeline as Prompt: built once, runs day by day">
+  <span class="kick">01 · Pipeline as Prompt</span>
+  <h2>One prompt. One complete pipeline. Then no AI.</h2>
   <div class="body">
-    <div class="routes">
-      <div class="box"><span class="k">Sources</span><h3>3 systems</h3><p>HR database, badge files, policy PDF</p></div>
-      <div class="rlanes">
-        <div class="lane agent"><span class="tag agent">Now · POC 1 + POC 2a · Pipeline as Prompt · data engineer</span>
-          <div class="chain"><span>Prompts build it</span><i>→</i><span class="cb">Bronze</span><i>→</i><span class="cs">Silver</span><i>→</i><span class="cg">Gold</span></div>
-          <p>Built once from prompts · then one command refreshes it: <code>bash pipeline/run.sh</code> · no schedule</p></div>
-        <div class="lane you"><span class="tag you">Later · POC 2b · Prompt as Pipeline · business user</span>
-          <div class="chain"><span>HR’s one prompt</span><i>→</i><span class="cb">Bronze</span><i>→</i><span>DAK skills + connectors</span><i>→</i><span class="cg">Gold</span></div>
-          <p>No Silver, no code, no infra · starts once 2a is signed off</p></div>
-      </div>
-      <div class="box gold"><span class="k">2a is the benchmark</span><h3>Same answer key</h3><p>2b is scored against 2a: time, who was needed, correctness, repeatability</p></div>
-    </div>
-    <p class="rule"><b>Rule of thumb:</b> needed every day, audited, at scale? Build the pipeline. Need the answer table now, or testing an idea? Let the prompt be the pipeline.</p>
-  </div>
-</section>
-
-<!-- 5b -->
-<section class="slide" data-title="Prompt as Pipeline: the one prompt">
-  <span class="kick">Later · POC 2b · Prompt as Pipeline</span>
-  <h2>One business prompt, Bronze to Gold</h2>
-  <div class="body">
-    <div class="grid2" style="grid-template-columns:1.25fr 1fr;align-items:stretch">
-      <div class="bubble big"><b>HR lead · one prompt</b>I'm from HR. I need to know who didn't follow our attendance policy in October, and why. Use our HR data in BigQuery: employees, departments, badge swipes and the policy. Don't build anything for it; just save the final result. First tell me the rules you found so I can confirm them, then save a table in our Gold area with each employee, their days in, late arrivals, whether they followed the policy and why not.</div>
-      <div class="box agent"><span class="k">What DAK's skills and connectors do for them</span>
+    <div class="grid2">
+      <div class="box agent"><span class="k">Once · the AI builds it · hours</span><h3>PROMPT.md → a complete pipeline</h3>
         <ol class="does">
-          <li><b>BigQuery connector</b> reads Bronze from POC 1</li>
-          <li>Shows the policy rules in plain words; <b>HR confirms</b></li>
-          <li><b>Skills</b> handle repeated swipes, time zones, unmatched badges</li>
-          <li>Works out who met the policy, in the agent itself</li>
-          <li><b>Connector</b> writes only the Gold table to BigQuery</li>
-          <li>Reports in plain words, flagging anything unsure</li>
+          <li>Profiles the sources and counts every data issue</li>
+          <li>Designs Bronze; <b>you approve</b></li>
+          <li>Builds and reconciles Bronze <span class="tagx">POC 1</span></li>
+          <li>Proposes the policy rules; <b>HR approves</b></li>
+          <li>Builds Silver and Gold with dbt, tests and docs <span class="tagx">POC 2</span></li>
+          <li>Writes <code>run.sh</code> and proves it, day by day</li>
+        </ol>
+      </div>
+      <div class="box gold"><span class="k">Day by day · the pipeline runs · minutes</span><h3><code>./run.sh</code></h3>
+        <div class="chain"><span>ingest</span><i>→</i><span class="cb">Bronze</span><i>→</i><span>dbt</span><i>→</i><span class="cs">Silver</span><i>→</i><span class="cg">Gold</span></div>
+        <ol class="does">
+          <li>Only new data comes in; a second run changes nothing</li>
+          <li>Tests at every layer; a failure stops the run</li>
+          <li>Every run is logged in <code>ops_hr.pipeline_runs</code></li>
+          <li><b>No prompt, no AI</b>; a scheduler can call it later</li>
         </ol>
       </div>
     </div>
-    <p class="foot">No data engineering in the prompt, on purpose: the test is whether the skills catch it. Shortened; the full prompt and what to check are on the <a href="07-prompt-as-pipeline.html">Prompt as Pipeline</a> page.</p>
+    <p class="rule"><b>Built like an expert:</b> medallion layers · incremental and idempotent · tested · documented, with lineage · PII protected · config in one place, no secrets · a run log.</p>
   </div>
 </section>
 
@@ -467,9 +455,9 @@ department   D04 · Sales</div></div>
 </section>
 
 <!-- 10 -->
-<section class="slide" data-title="The plan: two POCs">
+<section class="slide" data-title="The plan: one pipeline, two POCs">
   <span class="kick">The plan</span>
-  <h2>Two POCs, from sources to an answer</h2>
+  <h2>One pipeline, built in two POCs</h2>
   <div class="body">
     <div>
       <div class="plan">
@@ -477,15 +465,15 @@ department   D04 · Sales</div></div>
         <span class="arrow">→</span>
         <div class="box bronze"><span class="k">Bronze</span><h3>Exact copy</h3><p>Everything in BigQuery, untouched</p></div>
         <span class="arrow">→</span>
-        <div class="box silver"><span class="k">2a · Silver</span><h3>Clean, matched</h3><p>dbt pipeline, run on command; later, 2b skips it</p></div>
+        <div class="box silver"><span class="k">Silver</span><h3>Clean, matched</h3><p>Typed, deduplicated, matched; rejects kept</p></div>
         <span class="arrow">→</span>
         <div class="box gold"><span class="k">Gold</span><h3>The answer</h3><p>Compliant or not, and why</p></div>
         <span class="arrow">→</span>
         <div class="box acc"><span class="k">Use</span><h3>HR + Copilot</h3><p>Monthly report and live questions</p></div>
       </div>
-      <div class="brackets"><span class="b1">POC 1 · Pipeline as Prompt</span><span class="b2">POC 2 · 2a Pipeline as Prompt now · 2b Prompt as Pipeline later</span></div>
+      <div class="brackets"><span class="b1">POC 1 · sources → Bronze</span><span class="b2">POC 2 · Bronze → Silver → Gold</span></div>
     </div>
-    <p class="foot">POC 2a builds Silver and Gold as a dbt pipeline, and one command, <code>bash pipeline/run.sh</code>, refreshes Bronze to Gold. Later, POC 2b gets the same Gold from one HR prompt, with no Silver and no code.</p>
+    <p class="foot">Both POCs come from <b>one prompt</b>: the agent builds the whole pipeline once, in two stages. After that, <code>./run.sh</code> runs it day by day with no AI. Prompt as Pipeline comes later.</p>
   </div>
 </section>
 
@@ -536,29 +524,29 @@ department   D04 · Sales</div></div>
 <!-- 13 -->
 <section class="slide" data-title="How Data Agent Kit builds POC 1">
   <span class="kick">04 · POC 1 · Bronze</span>
-  <h2>How Data Agent Kit builds it: five phases</h2>
+  <h2>What the prompt has the agent do: five phases</h2>
   <div class="body">
     <div class="grid5">
-      <div class="box ph"><span class="n">1 · steps 1.0–1.3</span><h3>Understand</h3>
-        <div class="say"><small>You say</small>Tell me what's in the sources.</div>
+      <div class="box ph"><span class="n">1 · profile</span><h3>Understand</h3>
+        <div class="say"><small>The prompt asks</small>Profile the sources before copying anything.</div>
         <div class="does"><small>DAK does</small>Reads tables and files in place: counts, keys, nulls, duplicates.</div>
         <code>source_inventory.md</code></div>
-      <div class="box ph"><span class="n">2 · step 1.4</span><h3>Design</h3>
-        <div class="say"><small>You say</small>Design Bronze. Don't build yet.</div>
+      <div class="box ph"><span class="n">2 · checkpoint 1</span><h3>Design</h3>
+        <div class="say"><small>The prompt asks</small>Design Bronze, then wait for approval.</div>
         <div class="does"><small>DAK does</small>Proposes tables, columns, how each load spots new data.</div>
         <code>design.md + your OK</code></div>
-      <div class="box ph"><span class="n">3 · step 1.5a</span><h3>Set up</h3>
-        <div class="say"><small>You say</small>Set up BigQuery for it.</div>
-        <div class="does"><small>DAK does</small>Creates the dataset and two connections.</div>
-        <code>bronze_hr · 2 connections</code></div>
-      <div class="box ph"><span class="n">4 · steps 1.5b–1.7</span><h3>Load</h3>
-        <div class="say"><small>You say</small>Bring each source in. Only new data, never twice.</div>
+      <div class="box ph"><span class="n">3 · set up</span><h3>Set up</h3>
+        <div class="say"><small>The prompt asks</small>Set up BigQuery, as code.</div>
+        <div class="does"><small>DAK does</small>Creates the datasets and two connections.</div>
+        <code>ingest/00_setup.sh</code></div>
+      <div class="box ph"><span class="n">4 · load</span><h3>Load</h3>
+        <div class="say"><small>The prompt asks</small>Bring each source in. Only new data, never twice.</div>
         <div class="does"><small>DAK does</small>Dry-runs, loads, then re-runs to prove it adds 0.</div>
-        <code>4 tables · 4 scripts</code></div>
-      <div class="box ph"><span class="n">5 · steps 1.8–1.9</span><h3>Prove</h3>
-        <div class="say"><small>You say</small>Prove it matches. I changed the sources: what came in?</div>
-        <div class="does"><small>DAK does</small>Reconciles counts and finds the changes by itself.</div>
-        <code>reconciliation.md</code></div>
+        <code>ingest/ · 4 loads</code></div>
+      <div class="box ph"><span class="n">5 · checkpoint 2</span><h3>Prove</h3>
+        <div class="say"><small>The prompt asks</small>Prove Bronze matches the sources.</div>
+        <div class="does"><small>DAK does</small>Reconciles counts; re-runs every load to prove it adds 0.</div>
+        <code>docs/reconciliation.md</code></div>
     </div>
   </div>
 </section>
@@ -571,26 +559,67 @@ department   D04 · Sales</div></div>
     <div class="grid3">
       <div class="box bronze day"><span class="k">Run 1</span><h3>First load</h3><p class="chg">Everything comes in. Counts match the sources exactly.</p>
         <div class="counts"><div><b>200</b><span>employees</span></div><div><b>8</b><span>departments</span></div><div><b>5,820</b><span>badge lines</span></div><div><b>1</b><span>policy</span></div></div></div>
-      <div class="box acc day"><span class="k">Run 2 · after changes</span><h3>Only what changed</h3><p class="chg">3 new hires, 1 transfer, 1 new badge file with 13 lines.</p>
+      <div class="box acc day"><span class="k">Run 2 · day by day, after changes</span><h3>Only what changed</h3><p class="chg">3 new hires, 1 transfer, 1 new badge file with 13 lines.</p>
         <div class="counts"><div class="up"><b>204</b><span>+4 rows</span></div><div><b>8</b><span>+0</span></div><div class="up"><b>5,833</b><span>+13 lines</span></div><div><b>1</b><span>+0</span></div></div></div>
       <div class="box agent day zero"><span class="k">Run 3 · same data</span><h3>Run it again</h3><p class="chg">Nothing new at the source, so nothing new in Bronze.</p>
         <div class="counts"><div><b>+0</b><span>employees</span></div><div><b>+0</b><span>departments</span></div><div><b>+0</b><span>badge lines</span></div><div><b>+0</b><span>policy</span></div></div></div>
     </div>
-    <p class="foot">Illustrative counts from the test plan. Bronze keeps history: a transfer adds a new version of that employee's row.</p>
+    <p class="foot">Illustrative counts from the test plan. Runs 2 and 3 are <code>./run.sh</code>, at the end of the build. Bronze keeps history: a transfer adds a new version of that employee's row.</p>
+  </div>
+</section>
+
+<!-- poc2 -->
+<section class="slide" data-title="POC 2: Silver and Gold">
+  <span class="kick">05 · POC 2 · Silver and Gold</span>
+  <h2>From Bronze to the answer, then one command</h2>
+  <div class="body">
+    <div class="grid3">
+      <div class="box silver"><span class="k">Silver · dbt staging</span><h3>Clean, matched</h3><p>Types fixed, repeated swipes removed, one clock for every time, swipes matched to people. Rows that don't match are kept with a reason.</p></div>
+      <div class="box acc"><span class="k">Policy rules · checkpoint 3</span><h3>Approved, as data</h3><p>The agent reads the thresholds from the PDF and cites each section. HR approves. They are stored as a seed file, never hard-coded.</p></div>
+      <div class="box gold"><span class="k">Gold · dbt marts</span><h3>The answer</h3><p><code>dim_employee</code>, <code>fct_daily_attendance</code>, <code>attendance_compliance</code>: per employee per month, compliant or not, and why.</p></div>
+    </div>
+    <div class="rules3">
+      <div><b>Tested</b>dbt tests on every model, plus a hand check of three employees.</div>
+      <div><b>One command</b><code>./run.sh</code> runs sources → Bronze → Silver → Gold, and logs the run.</div>
+      <div><b>Day by day, no AI</b>A re-run changes nothing; after the sources change, only the changes arrive.</div>
+    </div>
+    <p class="foot">Stage 2 of the same prompt (checkpoints 3 and 4). Gold is checked against an answer key kept out of the agent's reach.</p>
+  </div>
+</section>
+
+<!-- later -->
+<section class="slide" data-title="Prompt as Pipeline: the one prompt">
+  <span class="kick">Later · Prompt as Pipeline</span>
+  <h2>One business prompt, Bronze to Gold</h2>
+  <div class="body">
+    <div class="grid2" style="grid-template-columns:1.25fr 1fr;align-items:stretch">
+      <div class="bubble big"><b>HR lead · one prompt</b>I'm from HR. I need to know who didn't follow our attendance policy in October, and why. Use our HR data in BigQuery: employees, departments, badge swipes and the policy. Don't build anything for it; just save the final result. First tell me the rules you found so I can confirm them, then save a table in our Gold area with each employee, their days in, late arrivals, whether they followed the policy and why not.</div>
+      <div class="box agent"><span class="k">What DAK's skills and connectors do for them</span>
+        <ol class="does">
+          <li><b>BigQuery connector</b> reads Bronze, built by the pipeline</li>
+          <li>Shows the policy rules in plain words; <b>HR confirms</b></li>
+          <li><b>Skills</b> handle repeated swipes, time zones, unmatched badges</li>
+          <li>Works out who met the policy, in the session itself</li>
+          <li><b>Connector</b> writes only the Gold table to BigQuery</li>
+          <li>Reports in plain words, flagging anything unsure</li>
+        </ol>
+      </div>
+    </div>
+    <p class="foot">Later, once the pipeline is signed off: its Gold is the benchmark. No data engineering in the prompt, on purpose: the test is whether the skills catch it. Full prompt: <a href="07-prompt-as-pipeline.html">Prompt as Pipeline</a>.</p>
   </div>
 </section>
 
 <!-- 15 -->
 <section class="slide" data-title="Where we are">
-  <span class="kick">05 · Roadmap</span>
+  <span class="kick">06 · Roadmap</span>
   <h2>Where we are</h2>
   <div class="body">
     <div class="road">
       <div class="ms done"><div class="dot">✓</div><span class="st">Done · 29 Nov 2026</span><h3>Sources live</h3><p>Cloud SQL, the landing bucket and a least-privilege identity for the agent</p></div>
-      <div class="ms now"><div class="dot">●</div><span class="st">Next</span><h3>POC 1 · Bronze</h3><p>Designed. Runs next.</p></div>
-      <div class="ms"><div class="dot">○</div><span class="st">To do</span><h3>POC 2a · dbt pipeline</h3><p>Pipeline as Prompt: Silver and Gold, run on command</p></div>
-      <div class="ms"><div class="dot">○</div><span class="st">Later</span><h3>POC 2b · HR prompt</h3><p>Prompt as Pipeline: after 2a is signed off; scored against it</p></div>
-      <div class="ms"><div class="dot">○</div><span class="st">Later</span><h3>Production</h3><p>Scheduling the command, change data capture, Terraform, CI/CD</p></div>
+      <div class="ms now"><div class="dot">●</div><span class="st">Next</span><h3>POC 1 · Bronze</h3><p>Stage 1 of the build, from the one prompt</p></div>
+      <div class="ms"><div class="dot">○</div><span class="st">To do</span><h3>POC 2 · Silver and Gold</h3><p>Stage 2: dbt, tests and <code>./run.sh</code>; then day by day, no AI</p></div>
+      <div class="ms"><div class="dot">○</div><span class="st">Later</span><h3>Prompt as Pipeline</h3><p>One HR prompt, scored against the pipeline</p></div>
+      <div class="ms"><div class="dot">○</div><span class="st">Later</span><h3>Production</h3><p>Scheduling <code>./run.sh</code>, change data capture, Terraform, CI/CD</p></div>
     </div>
   </div>
 </section>
@@ -603,10 +632,10 @@ department   D04 · Sales</div></div>
     <div class="links">
       <a class="main" href="explore.html"><b>Detailed view ↗</b><span>The interactive page: DAK player, every GCP service, the source-to-Bronze explorer and run simulator</span></a>
       <a href="story.html"><b>The full story</b><span>Everything on one text page</span></a>
-      <a href="06-poc1-prompts.html"><b>POC 1 prompts</b><span>The exact prompts, and what to check after each</span></a>
-      <a href="03-poc-plan.html"><b>POC plan</b><span>Both POCs, step by step</span></a>
+      <a href="06-pipeline-as-prompt.html"><b>Pipeline as Prompt</b><span>The one prompt, the checkpoints, what to check</span></a>
+      <a href="03-poc-plan.html"><b>POC plan</b><span>The pipeline the prompt builds: POC 1 and POC 2</span></a>
       <a href="08-implementation-plan.html"><b>Implementation plan</b><span>Phases, owners, the run command and checks</span></a>
-      <a href="07-prompt-as-pipeline.html"><b>POC 2b · Prompt as Pipeline</b><span>Later: the HR prompt from Bronze to a Gold table</span></a>
+      <a href="07-prompt-as-pipeline.html"><b>Prompt as Pipeline (later)</b><span>The HR prompt from Bronze to a Gold table</span></a>
     </div>
   </div>
 </section>
