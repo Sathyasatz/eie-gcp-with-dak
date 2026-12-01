@@ -9,8 +9,9 @@ nav_order: 4
 
 | | |
 |---|---|
-| **POC 1: Consolidation** | Three different kinds of source → copied into **one place** (BigQuery Bronze) |
-| **POC 2: Transformation** | Bronze → Silver → **Gold** with dbt, tested and documented |
+| **POC 1: Consolidation** | Three different kinds of source → copied into **one place** (BigQuery Bronze) · *Pipeline as Prompt* |
+| **POC 2a: Transformation as a pipeline** | Bronze → Silver → **Gold** with dbt, tested and documented, reusable later · *Pipeline as Prompt* |
+| **POC 2b: Transformation as a prompt** | Bronze → **Gold** from one HR prompt; no Silver, no code, no infrastructure · *Prompt as Pipeline* |
 | **Tooling** | A coding agent (Claude Code or Antigravity) with the **Data Agent Kit** plugin. Every step is a prompt; no hand-written code. |
 | **Data** | **Synthetic only.** No real personal data. |
 | **Budget** | **Under $5** in GCP usage if you tear down on the same day |
@@ -55,7 +56,7 @@ nav_order: 4
 ```
                  ┌──────────────────────── GCP sandbox project (asia-south1) ────────────────────────┐
                  │                                                                                    │
- SOURCES         │   INGEST (POC 1)                  BRONZE            SILVER / GOLD (POC 2)           │
+ SOURCES         │   INGEST (POC 1)                  BRONZE            SILVER / GOLD (POC 2a)          │
                  │                                                                                    │
  Cloud SQL  ─────┼─► federated query (EXTERNAL_QUERY) ─► bronze_hr.        dbt (run by the agent)        │
  employees,      │   full load, then incremental        hris__employees    silver_hr.stg_employees     │
@@ -75,6 +76,8 @@ nav_order: 4
 
 Silver also has `int_attendance_events` (badge events matched to employees) and `quarantine_badge_events` (unknown badges, kept rather than dropped). The fact table holds no policy rules: only `attendance_compliance` applies them, so a policy change never rebuilds the facts. **Interactive version of this flow:** [poc-flow.html](poc-flow.html).
 
+**POC 2b skips Silver:** an HR lead's one prompt reads `bronze_hr` through the BigQuery connector and writes `gold_hr.attendance_compliance_by_prompt` directly, with no dbt and nothing else created. It is then compared with POC 2a's `gold_hr.attendance_compliance`.
+
 ---
 
 ## 4. The standard lifecycle and where each step happens
@@ -87,10 +90,11 @@ Silver also has `int_attendance_events` (badge events matched to employees) and 
 | 3 | Design (layers, naming, contracts) | Step 1.4 | **You decide**; the agent drafts |
 | 5 | Ingestion → Bronze (full, then incremental) | Steps 1.5–1.7 | Agent |
 | 8 | Reconciliation and idempotency | Step 1.8 | Agent; you verify |
-| 6 | Silver (clean, conform, match) | Step 2.2 | Agent with dbt |
-| 7 | Gold (dimensional model) | Step 2.3 | Agent with dbt |
-| 8 | Quality tests | Step 2.4 | Agent with dbt |
-| 10 | Docs, lineage, PII tagging | Step 2.5 | Agent |
+| 6 | Silver (clean, conform, match) | Step 2a.2 | Agent with dbt |
+| 7 | Gold (dimensional model) | Step 2a.3 | Agent with dbt |
+| 8 | Quality tests | Step 2a.4 | Agent with dbt |
+| 10 | Docs, lineage, PII tagging | Step 2a.5 | Agent |
+| 6–7 | Bronze straight to Gold, from one business prompt | Step 2b.1 | **HR lead** prompts; DAK skills and connectors do the work |
 | 9 | Orchestrate, CI/CD | *Next stage* | — |
 
 ---
@@ -225,9 +229,15 @@ rows arrived. Write docs/reconciliation.md with the results.
 
 ---
 
-## POC 2: Transformation (target 2–3 hours)
+## POC 2: Transformation, done both ways
 
-### 2.1 Set up the dbt project
+POC 2 turns Bronze into HR's answer twice, once in each mode, so the two can be compared on the same job:
+- **POC 2a (Pipeline as Prompt)** comes first. A data engineer's prompts build a dbt pipeline for Silver and Gold. It is kept in `pipeline/dbt/hr_attendance/` and can be re-run or scheduled later.
+- **POC 2b (Prompt as Pipeline)** follows. An HR lead's one prompt goes from Bronze straight to a Gold table. There is no Silver, no code and no infrastructure; its prompt and run records live in `prompt-as-pipeline/`.
+
+## POC 2a: Silver and Gold as a pipeline (Pipeline as Prompt, target 2–3 hours)
+
+### 2a.1 Set up the dbt project
 ```text
 Create a dbt project "hr_attendance" for BigQuery (service account auth, location
 asia-south1). Folders: models/staging (→ silver_hr), models/marts (→ gold_hr), seeds,
@@ -235,7 +245,7 @@ tests. Declare bronze_hr tables in sources.yml with freshness checks on _loaded_
 Follow the dbt-bigquery skill's conventions.
 ```
 
-### 2.2 Silver: clean, conform, match
+### 2a.2 Silver: clean, conform, match
 ```text
 Build silver models:
 - stg_departments, stg_employees: trim/case-normalise (lowercase email), standard types,
@@ -258,7 +268,7 @@ before it is used.
 ```
 > **Why a reviewed seed file:** the AI *proposes* the rules, a person *approves* them, and dbt *applies* them the same way every time. Gold never depends on a model's answer at run time. This is the governance story for the architects.
 
-### 2.3 Gold: the business answer
+### 2a.3 Gold: the business answer
 ```text
 Build gold models:
 - dim_employee (employee + department, current state)
@@ -270,7 +280,7 @@ Build gold models:
 Read every threshold from the policy_rules seed; no hard-coded numbers.
 ```
 
-### 2.4 Tests: quality at every layer
+### 2a.4 Tests: quality at every layer
 ```text
 Add tests: unique + not_null keys on every model, relationships (events → employees,
 employees → departments), accepted_values on event_type, source freshness, a test that
@@ -279,7 +289,7 @@ test that compliance is recalculated correctly for 3 hand-picked employees.
 Run dbt build and show me the results. Fix anything that fails and explain the fix.
 ```
 
-### 2.5 Docs, lineage and PII
+### 2a.5 Docs, lineage and PII
 ```text
 Generate dbt docs with descriptions for every model and column. Tag PII columns
 (first_name, last_name, email) in dbt, and apply a BigQuery policy tag so only an
@@ -287,13 +297,13 @@ Generate dbt docs with descriptions for every model and column. Tag PII columns
 bronze source to gold_hr.attendance_compliance.
 ```
 
-### 2.6 Answer the business question
+### 2a.6 Answer the business question
 ```text
 Using only gold_hr, answer: which employees were not compliant last month, by department,
 and why? Give a short summary a HR lead could read.
 ```
 
-### POC 2 is done when
+### POC 2a is done when
 
 - [ ] `dbt build` passes with no failures
 - [ ] `gold_hr.attendance_compliance` uses data from **all three sources** (Cloud SQL, files, PDF rules)
@@ -301,6 +311,25 @@ and why? Give a short summary a HR lead could read.
 - [ ] Policy thresholds come from the human-approved seed, not hard-coded
 - [ ] Docs, lineage and PII tags are in place
 - [ ] The business question is answered from Gold
+
+## POC 2b: Gold from one business prompt (Prompt as Pipeline, target under 1 hour)
+
+An HR lead, not a data engineer, asks for the answer in plain words. The agent figures out the steps and runs them with **no Silver, no pipeline and no infrastructure**: DAK's skills supply the data engineering know-how, and the BigQuery connector reads Bronze and writes only the Gold table. Full instructions and checks: [POC 2b · Prompt as Pipeline](07-prompt-as-pipeline.md).
+
+### 2b.1 The HR prompt
+The HR lead pastes `prompt-as-pipeline/prompts/attendance-compliance.md` into a fresh session, confirms the policy rules the agent shows, and lets it write `gold_hr.attendance_compliance_by_prompt`. The agent saves a run record in `prompt-as-pipeline/runs/`.
+
+### 2b.2 Run it again
+Same prompt, fresh session. Compare the two tables: any difference is evidence about repeatability.
+
+### POC 2b is done when
+
+- [ ] HR confirmed the policy rules before anything was written
+- [ ] `gold_hr.attendance_compliance_by_prompt` is the only new object: no Silver, nothing in `pipeline/`
+- [ ] The skills handled every injected data-quality issue without being told, or the misses are recorded
+- [ ] The table is compared with the answer key and with POC 2a's `gold_hr.attendance_compliance`
+- [ ] A second run is compared with the first
+- [ ] Time and interventions are in the run records and the evidence log
 
 ---
 
@@ -328,9 +357,11 @@ Fill in one row per step. **This log is the result of the POC.**
 | 1.6 Files → Bronze | | | | | | |
 | 1.7 PDF → Bronze | | | | | | |
 | 1.8 Reconcile | | | | | | |
-| 2.1–2.3 dbt Silver and Gold | | | | | | |
-| 2.4 Tests | | | | | | |
-| 2.5 Docs and PII | | | | | | |
+| 2a.1–2a.3 dbt Silver and Gold | | | | | | |
+| 2a.4 Tests | | | | | | |
+| 2a.5 Docs and PII | | | | | | |
+| 2b.1 HR prompt, Bronze → Gold | | | | | | |
+| 2b.2 Second run (repeatability) | | | | | | |
 | **Total** | | | | | | |
 
 **Compare it with the traditional estimate.** For the same scope done by hand, a typical engineer estimate is about 3–5 days. The POC target is **under one day**.
@@ -343,9 +374,10 @@ Fill in one row per step. **This log is the result of the POC.**
 |---|---|
 | Data Agent Kit can consolidate structured, semi-structured and unstructured sources into one governed place | **Continuous CDC** (Datastream) instead of watermark loads |
 | Medallion layers with standard practice: immutable Bronze, audit columns, idempotent and incremental loads | **Infrastructure as code** (Terraform) and dev/test/prod separation |
-| dbt Silver and Gold with tests, docs, lineage and PII controls | **CI/CD** (PR → tests → deploy) and **scheduling** (Composer or Cloud Run) |
+| dbt Silver and Gold with tests, docs, lineage and PII controls, kept as a reusable pipeline (POC 2a) | **CI/CD** (PR → tests → deploy) and **scheduling** (Composer or Cloud Run) |
 | An AI-extracted policy, approved by a person, drives deterministic Gold logic | Monitoring and alerting in production |
-| Engineers decide and approve; the agent builds | Scale and performance on real volumes |
+| Engineers decide and approve; the agent builds |
+| A business user gets a Gold table from one prompt, with no pipeline, and how close it comes to the dbt result (POC 2b) | Business users running prompts on production data, with access controls | Scale and performance on real volumes |
 
 ---
 

@@ -502,7 +502,7 @@ details.oneprompt summary { cursor: pointer; font-weight: 500; color: var(--acce
           <tr><td>Your role</td><td>Approve the plan and design; check the tests</td><td>Approve the rules and the method; check the table</td></tr>
           <tr><td>Repeatable</td><td>Exactly: same code, same result</td><td>To be measured: the agent may write different SQL next time</td></tr>
           <tr><td>Time to first answer</td><td>Hours to days</td><td>Minutes</td></tr>
-          <tr><td>In this project</td><td>POC 1 (Bronze) and POC 2 (Silver, Gold)</td><td>One prompt to <code>gold_hr.attendance_compliance_by_prompt</code> (<a href="07-prompt-as-pipeline.html">the prompt</a>)</td></tr>
+          <tr><td>In this project</td><td>POC 1 (Bronze) and POC 2a (dbt Silver and Gold)</td><td>POC 2b: HR’s one prompt, Bronze to <code>gold_hr.attendance_compliance_by_prompt</code> (<a href="07-prompt-as-pipeline.html">the prompt</a>)</td></tr>
         </tbody>
       </table></div>
 
@@ -510,11 +510,11 @@ details.oneprompt summary { cursor: pointer; font-weight: 500; color: var(--acce
       <div class="scen" id="scen"></div>
       <div class="scen-out" id="scenOut" aria-live="polite"><span class="sub">Click a request above to see which mode fits, and why.</span></div>
 
-      <p class="mode-h">Two routes to the same answer</p>
+      <p class="mode-h">How the POCs use them</p>
       <div class="cycle">
-        <div class="build"><b>A · Pipeline as Prompt</b>Sources → Bronze → Silver → Gold. Built by POC 1 and POC 2; runs every day on its own.</div><i>+</i>
-        <div class="ask"><b>B · Prompt as Pipeline</b>Sources → Gold in one business prompt. DAK's skills and connectors do the data engineering, each time it runs.</div><i>→</i>
-        <div><b>Check both</b>Against the same answer key: time, interventions, correctness and repeatability.</div>
+        <div class="build"><b>POC 1 + 2a · Pipeline as Prompt</b>Sources → Bronze → Silver → Gold, built as pipelines that can be re-run and scheduled later.</div><i>+</i>
+        <div class="ask"><b>POC 2b · Prompt as Pipeline</b>Bronze → Gold in one HR prompt. No Silver, no code: DAK's skills and connectors do the work, each time.</div><i>→</i>
+        <div><b>Compare 2a and 2b</b>Against the same answer key: time, who was needed, correctness and repeatability.</div>
       </div>
       <p class="note" style="margin-top:10px">Rule of thumb: needed every day, audited, at scale? Build the pipeline. Need the answer table now, or testing an idea first? Let the prompt be the pipeline.</p>
     </div>
@@ -779,7 +779,7 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
     <div class="road">
       <div class="mile done"><span class="st">✓ Done · 29 Nov 2026</span><h3>Source systems live</h3><p class="sub">The three "islands" built in our sandbox project, with a least-privilege identity for the agent.</p></div>
       <div class="mile now"><span class="st">Designed · runs next</span><h3>POC 1 · Consolidate</h3><p class="sub">Copy all three sources, untouched, into one place in BigQuery. Incremental, and safe to re-run. <a href="#poc1">See how it works</a>.</p></div>
-      <div class="mile todo"><span class="st">To do · coming soon</span><h3>POC 2 · Transform</h3><p class="sub">Clean, match and apply the policy with dbt: Bronze → Silver → Gold. The answer HR asked for.</p></div>
+      <div class="mile todo"><span class="st">To do · coming soon</span><h3>POC 2 · Transform, both ways</h3><p class="sub">2a: a dbt pipeline, Bronze → Silver → Gold, reusable later. 2b: the same Gold from one HR prompt, with no Silver and no code. Compared with each other and the answer key.</p></div>
       <div class="mile later"><span class="st">Later</span><h3>Production</h3><p class="sub">Scheduling, change data capture, infrastructure as code, CI/CD.</p></div>
     </div>
 
@@ -912,7 +912,7 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
         '<p class="sub">The prompt is the <b>specification</b>. DAK\'s skills give the agent Google\'s best practice for the build; its connectors let it create the resources and run the SQL. Once built, the pipeline runs without the agent.</p>' +
         '<b style="font-size:.9rem">In our HR case</b><ul class="eg">' +
         '<li>Copy the three sources into <code>bronze_hr</code>, incrementally (POC 1)</li>' +
-        '<li>Build Silver and Gold with dbt: match swipes, apply the rules (POC 2)</li>' +
+        '<li>Build Silver and Gold as a reusable dbt pipeline (POC 2a)</li>' +
         '<li>Schedule the loads to run at 06:00 IST every day (later)</li></ul>' +
         '<div class="watch"><b>Watch out:</b> the agent\'s plan is only as good as the requirement. Be specific about keys, re-runs and what must not change, and review before approving.</div>'
     },
@@ -923,8 +923,8 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
       side: '<h3 style="font-size:1.05rem">Prompt as Pipeline: AI at run time</h3>' +
         '<p class="sub">The prompt <b>is</b> the pipeline, and a business user writes it. DAK\'s <b>skills</b> bring the data engineering know-how; its <b>connectors</b> (Cloud SQL, Cloud Storage, BigQuery) read and write. No connections, external tables, Bronze, Silver, dbt or schedule.</p>' +
         '<b style="font-size:.9rem">In our HR case</b><ul class="eg">' +
-        '<li>An HR lead\'s plain-language prompt, from the three sources to the Gold table (<a href="07-prompt-as-pipeline.html">the full prompt</a>)</li>' +
-        '<li>Compared with the dbt-built Gold from POC 2 and the answer key</li>' +
+        '<li>POC 2b: an HR lead\'s plain-language prompt, from Bronze to the Gold table (<a href="07-prompt-as-pipeline.html">the full prompt</a>)</li>' +
+        '<li>Compared with the dbt-built Gold from POC 2a and the answer key</li>' +
         '<li>Run again in a fresh session to test repeatability</li></ul>' +
         '<div class="watch"><b>Watch out:</b> every run is new agent work. The method can differ from run to run, there are no Bronze or Silver layers to trace back through, and it only suits data small enough for the agent to handle. Approve the rules each time, and check the result.</div>'
     }
@@ -1019,7 +1019,7 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
       { n: "BigLake", what: "BigQuery tables over open files (Apache Iceberg) in Cloud Storage.", aws: "Lake Formation" } ] },
     { name: "Transform", k: "The cooks: make it useful", svcs: [
       { n: "BigQuery SQL", poc: 1, what: "SQL run inside BigQuery: the simplest transform engine.", aws: "Redshift SQL", use: "The Bronze load scripts in POC 1." },
-      { n: "dbt", poc: 1, what: "SQL models with tests and documentation, kept in git.", aws: "dbt", use: "Silver and Gold in POC 2." },
+      { n: "dbt", poc: 1, what: "SQL models with tests and documentation, kept in git.", aws: "dbt", use: "Silver and Gold in POC 2a." },
       { n: "Dataform", what: "Google's built-in alternative to dbt.", aws: "None" },
       { n: "Dataflow", what: "Large batch and streaming processing (Apache Beam). The fast-food counter.", aws: "Kinesis Analytics / Glue streaming" },
       { n: "Spark", what: "Serverless Apache Spark for very heavy jobs. Extra cooks for big jobs.", aws: "EMR / Glue" } ] },
@@ -1078,13 +1078,13 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
     { who: "Handled in POC 1", title: "Three places, three formats", isl: ["hr", "badge", "policy"],
       text: "A database table, a folder of daily JSON files and a PDF. POC 1 copies all three, untouched, into one BigQuery dataset so a single query can see them together." },
     { who: "Handled in POC 2", title: "Link a swipe to a person", isl: ["hr", "badge"],
-      text: "A swipe says <code>B7844</code>, not Karan. Silver matches each swipe to an employee, a department and an office. Anything that doesn't line up is kept aside with a reason, never silently dropped." },
+      text: "A swipe says <code>B7844</code>, not Karan. POC 2 matches each swipe to an employee, a department and an office. Anything that doesn't line up is kept aside with a reason, never silently dropped." },
     { who: "Handled in POC 2", title: "One clock for everything", isl: ["badge", "policy", "hr"],
-      text: "Swipes are in local office time (<code>+05:30</code>), HR changes are stamped in UTC, and the policy says <i>late after 09:30 IST</i>. Silver converts them once, the same way every time." },
+      text: "Swipes are in local office time (<code>+05:30</code>), HR changes are stamped in UTC, and the policy says <i>late after 09:30 IST</i>. POC 2 converts them once, the same way every time." },
     { who: "Handled in POC 2", title: "Rules as data", isl: ["policy"],
       text: "“Three days per week”, “after 09:30”, “more than four late arrivals”, and who is in scope. The agent reads them from the PDF, HR approves them, and they're stored as a table. A policy change becomes a data change." },
     { who: "POC 1 measures, POC 2 handles", title: "Real-world data quality", isl: ["badge", "hr"],
-      text: "Real exports have repeated lines, formats that drift and fields that go missing. POC 1 profiles the sources and counts each issue; Silver in POC 2 deals with them." },
+      text: "Real exports have repeated lines, formats that drift and fields that go missing. POC 1 profiles the sources and counts each issue; POC 2 deals with them: in Silver (2a) or with DAK's skills (2b)." },
     { who: "Handled in POC 1", title: "Changes every day", isl: ["hr", "badge"],
       text: "People join, move department and leave mid-month, and a new badge file lands every day. Every load picks up only what's new, and running it twice adds nothing." },
     { who: "The outcome", title: "Fast, repeatable and traceable", isl: ["hr", "badge", "policy"],

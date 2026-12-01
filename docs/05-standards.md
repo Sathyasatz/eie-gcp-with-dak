@@ -22,9 +22,12 @@ eie-gcp-poc/
 │   ├── base/               loaded in step 1.2
 │   └── incremental/        loaded in step 1.8
 ├── infra/                  setup files that are not data (e.g. read-only DB user grants)
-├── pipeline/               OUTPUT: everything the agent builds
-│   ├── ingest/             Bronze load SQL: full + incremental, one file per source
-│   └── dbt/hr_attendance/  Silver and Gold (dbt project)
+├── pipeline/               OUTPUT of Pipeline as Prompt: code that keeps running
+│   ├── ingest/             POC 1: Bronze load SQL, full + incremental, one file per source
+│   └── dbt/hr_attendance/  POC 2a: Silver and Gold (dbt project)
+├── prompt-as-pipeline/     POC 2b, Prompt as Pipeline: no code
+│   ├── prompts/            the business prompts, as typed
+│   └── runs/               one record per run
 ├── records/                POC working documents: requirements, source inventory, design,
 │                           reconciliation, evidence log
 └── tools/                  helper scripts (sample data generator)
@@ -35,7 +38,8 @@ eie-gcp-poc/
 | Rule | Why |
 |---|---|
 | Input data (`sample-data/`) is read-only | Results must be reproducible and comparable with the answer key |
-| Everything the agent generates goes in `pipeline/` | One place to review, commit and re-run |
+| Everything the agent generates as code goes in `pipeline/` | One place to review, commit and re-run |
+| Prompt as Pipeline leaves no code: only prompts and run records in `prompt-as-pipeline/` | If it needs code, it is Pipeline as Prompt |
 | Decisions and evidence go in `records/` | They are the POC's proof |
 | The answer key never lives inside the project | The agent must find the issues itself |
 | No secrets in any file | Passwords are typed at prompts; credentials come from gcloud |

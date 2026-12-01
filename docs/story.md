@@ -67,9 +67,9 @@ The kit costs nothing. You pay only for the GCP services the agent uses, and thi
 | Refresh | The schedule runs the pipeline | Run the prompt again |
 | Repeatable | Exactly: same code, same result | To be measured: the agent may work it out differently next time |
 | Example | "Consolidate the HR sources in BigQuery, incrementally and safely re-runnable" | "I'm from HR. Who didn't follow our attendance policy in October, and why? Save it as a table we can use." |
-| In this project | POC 1 (Bronze) and POC 2 (Silver, Gold) | One prompt from the sources to `gold_hr.attendance_compliance_by_prompt` ([the prompt](07-prompt-as-pipeline.md)) |
+| In this project | POC 1 (Bronze) and POC 2a (dbt Silver and Gold) | POC 2b: one HR prompt, Bronze to `gold_hr.attendance_compliance_by_prompt` ([the prompt](07-prompt-as-pipeline.md)) |
 
-**Two routes to the same answer:** both end at a Gold table answering HR's question, checked against the same answer key. Rule of thumb: needed every day, audited and at scale? Build the pipeline. Need the answer table now, or want to test an idea first? Let the prompt be the pipeline.
+**How the POCs use them:** POC 1 and POC 2a are Pipeline as Prompt; POC 2b is Prompt as Pipeline. POC 2a and 2b produce the same Gold answer two ways, checked against the same answer key. Rule of thumb: needed every day, audited and at scale? Build the pipeline. Need the answer table now, or want to test an idea first? Let the prompt be the pipeline.
 
 More on cost, setup and strengths and limits: [Data Agent Kit](01-data-agent-kit.md).
 
@@ -122,12 +122,12 @@ Today this question is answered by hand: someone exports all three systems into 
 | What the case involves | How the POCs handle it |
 |---|---|
 | **Three places, three formats** | POC 1 copies the table, the JSON files and the PDF, untouched, into one BigQuery dataset. |
-| **Linking a swipe to a person** | POC 2 matches swipes to employees by badge ID. Rows that don't match go to a *quarantine* table with a reason. |
-| **Real-world data quality** | POC 1 profiles the sources and counts each issue; POC 2 handles them in Silver. |
-| **Rules written as prose** | POC 2: the agent proposes the thresholds from the PDF, HR approves them, and they are stored as data. |
+| **Linking a swipe to a person** | POC 2 matches swipes to employees by badge ID: in 2a, rows that don't match go to a *quarantine* table with a reason; in 2b, the agent reports them. |
+| **Real-world data quality** | POC 1 profiles the sources and counts each issue; POC 2a handles them in Silver, POC 2b with DAK's skills. |
+| **Rules written as prose** | POC 2: the agent reads the thresholds from the PDF and HR approves them; in 2a they are stored as data. |
 | **Two time zones** | POC 2 converts swipes (IST) and HR records (UTC) to one standard, the same way every time. |
 | **Changes every day** | POC 1 loads incrementally: only what's new, and re-running adds nothing. |
-| **Traceability** | Every Bronze row carries its source and batch; dbt adds tests and lineage in POC 2. |
+| **Traceability** | Every Bronze row carries its source and batch; dbt adds tests and lineage in POC 2a; POC 2b keeps a record of each run. |
 
 The goal: a fast, repeatable, traceable answer that HR can trust and the Decision Copilot can use.
 
@@ -159,17 +159,18 @@ The goal: a fast, repeatable, traceable answer that HR can trust and the Decisio
 
 ## 6. How we do it with Data Agent Kit
 
-Two POCs, each run as a short series of plain-language prompts. The engineer approves every plan, and the agent builds.
+Two POCs, run as plain-language prompts. POC 1 and POC 2a are **Pipeline as Prompt**: a data engineer's prompts build pipelines that keep running. POC 2b is **Prompt as Pipeline**: an HR lead's one prompt produces the Gold table, with nothing built.
 
 ```
-  SOURCES                POC 1: CONSOLIDATE           POC 2: TRANSFORM                       USE
-  ─────────              ──────────────────           ─────────────────────────────          ─────
-  HR database  ──┐                                    SILVER                GOLD
-                 │       BRONZE (bronze_hr)            clean, typed,         dim_employee
-  Badge files  ──┼──►    an exact copy of     ──►      matched; rejects  ──► fct_daily_attendance ──► HR leads
-                 │       every source, in one          kept with a reason    attendance_compliance     Decision
-  Policy PDF   ──┘       place, loaded safely          + policy rules                                  Copilot
-                                                       (HR-approved)
+  SOURCES          POC 1 · Pipeline as Prompt     POC 2a · Pipeline as Prompt            USE
+  ─────────        ──────────────────────────     ───────────────────────────            ─────
+  HR database ─┐                                  dbt: SILVER → GOLD
+               │   BRONZE (bronze_hr)        ┌──► attendance_compliance        ──┐
+  Badge files ─┼─► exact copy, loaded daily ─┤    a pipeline, reusable later     ├──► HR leads,
+               │   by a pipeline             │                                   │    Decision Copilot
+  Policy PDF  ─┘                             └──► one HR prompt → GOLD         ──┘
+                                                  attendance_compliance_by_prompt
+                                                  POC 2b · Prompt as Pipeline: no Silver, no code
 ```
 
 ### POC 1: Consolidation (sources → Bronze)
@@ -184,16 +185,18 @@ Two POCs, each run as a short series of plain-language prompts. The engineer app
 
 **What it proves:** counts match the sources exactly; **running any load twice adds nothing**; after the sources change, only the changes arrive.
 
-### POC 2: Transformation (Bronze → Silver → Gold, with dbt)
+### POC 2: Transformation, done both ways (Bronze → Gold)
 
-| Layer | What happens |
-|---|---|
-| **Silver** | Clean and type the data; one format for time; remove repeated lines; match swipes to employees. Rows that can't be used go to a *quarantine* table with a reason, never silently dropped. |
-| **Policy rules** | The agent proposes the thresholds from the PDF text; **HR approves them**; they are stored as data, not code. |
-| **Gold** | Per employee per day: did they come in, and were they late? Per employee per month: compliant or not, and why. |
-| **Tests and docs** | dbt tests on keys, matches and rules; lineage; personal data tagged. |
+POC 2 produces HR's answer twice, once in each mode, and compares the two.
 
-**What it proves:** the Gold answer matches an **answer key** prepared in advance and kept out of the agent's reach.
+| | **POC 2a · Pipeline as Prompt** (first) | **POC 2b · Prompt as Pipeline** (then) |
+|---|---|---|
+| Who prompts | A data engineer, over several prompts | An HR lead, in one prompt ([the prompt](07-prompt-as-pipeline.md)) |
+| How | dbt builds **Silver** (clean, typed, matched; rejects kept with a reason), policy rules approved by HR, then **Gold**, with tests, docs and lineage | The agent reads Bronze and figures it out itself; DAK's skills handle repeated swipes, time zones and matching; HR confirms the rules |
+| Leaves behind | A pipeline in `pipeline/dbt/`, reusable and schedulable | Only the Gold table; the prompt and run records in `prompt-as-pipeline/` |
+| Output | `gold_hr.attendance_compliance` | `gold_hr.attendance_compliance_by_prompt` |
+
+**What it proves:** both Gold tables are checked against an **answer key** prepared in advance and kept out of the agent's reach, and against each other. POC 2b also runs twice, to test repeatability.
 
 ### Who does what
 
@@ -201,8 +204,9 @@ Two POCs, each run as a short series of plain-language prompts. The engineer app
 |---|---|
 | States the requirement | Profiles the sources and counts the data-quality issues |
 | Approves or corrects every plan and the design | Creates datasets, connections and tables |
-| Approves the policy rules | Writes and runs the load SQL and dbt models |
-| Checks the results against the answer key | Dry-runs every query; reconciles counts; runs tests |
+| Approves the policy rules (with HR) | Writes and runs the load SQL and dbt models (POC 1, 2a) |
+| Checks both Gold tables against the answer key | Dry-runs every query; reconciles counts; runs tests |
+| Watches the HR lead's run in POC 2b | Answers the HR lead's prompt in POC 2b, writing only Gold |
 | Records time, prompts and interventions | Writes the records and summaries |
 
 ### Guardrails the agent works under
@@ -226,8 +230,8 @@ Plan before changing anything. Dry-run every query and report its cost. Bronze i
 |---|---|
 | Source systems: Cloud SQL `hr-ops`, bucket `eie-gcp-raw`, `dak-pipeline` identity | ✅ Done, 29 Nov 2026 |
 | POC 1: Consolidation | Next |
-| POC 2: Transformation | After POC 1 |
-| Prompt as Pipeline: one prompt, sources to Gold | To do; needs only the sources |
+| POC 2a: Silver and Gold as a dbt pipeline (Pipeline as Prompt) | After POC 1 |
+| POC 2b: Gold from one HR prompt (Prompt as Pipeline) | After POC 2a |
 | Next stage: scheduling, change data capture, Terraform, CI/CD | Later |
 
 ---
@@ -242,7 +246,7 @@ Plan before changing anything. Dry-run every query and report its cost. Bronze i
 | 4 | [Setup Runbook](04-setup-runbook.md) | Every command to configure GCP and load the sample data |
 | 5 | [Standards](05-standards.md) | Folder layout, naming, layer rules, security, cost, ways of working |
 | 6 | [POC 1 Prompts](06-poc1-prompts.md) | The prompts for sources → Bronze |
-| 7 | [Prompt as Pipeline](07-prompt-as-pipeline.md) | One prompt from the sources straight to a Gold table |
+| 7 | [POC 2b · Prompt as Pipeline](07-prompt-as-pipeline.md) | One HR prompt from Bronze straight to a Gold table |
 | ▶ | [Interactive POC flow](poc-flow.html) | Click through each step, each table, and one record from source to Gold |
 
 *Next: [Data Agent Kit](01-data-agent-kit.md)*

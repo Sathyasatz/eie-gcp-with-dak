@@ -337,21 +337,21 @@ ol.does { margin: 6px 0 0; padding-left: 22px; font-size: 18px; display: grid; g
 </section>
 
 <!-- 5 -->
-<section class="slide" data-title="Two routes to the same Gold table">
+<section class="slide" data-title="How the POCs use the two modes">
   <span class="kick">01 · Two ways to use it</span>
-  <h2>Two routes to the same Gold table</h2>
+  <h2>POC 2 is done both ways</h2>
   <div class="body">
     <div class="routes">
       <div class="box"><span class="k">Sources</span><h3>3 systems</h3><p>HR database, badge files, policy PDF</p></div>
       <div class="rlanes">
-        <div class="lane agent"><span class="tag agent">A · Pipeline as Prompt · data engineer</span>
+        <div class="lane agent"><span class="tag agent">POC 1 + POC 2a · Pipeline as Prompt · data engineer</span>
           <div class="chain"><span>Prompts build it</span><i>→</i><span class="cb">Bronze</span><i>→</i><span class="cs">Silver</span><i>→</i><span class="cg">Gold</span></div>
-          <p>Code in git · runs every day on its own · POC 1 + POC 2</p></div>
-        <div class="lane you"><span class="tag you">B · Prompt as Pipeline · business user</span>
-          <div class="chain"><span>One prompt</span><i>→</i><span>DAK skills + connectors do the data engineering</span><i>→</i><span class="cg">Gold</span></div>
-          <p>Plain-language prompt · no pipeline, no infra, no layers · run it again to refresh</p></div>
+          <p>Built once from prompts · a pipeline that can be re-run and scheduled later</p></div>
+        <div class="lane you"><span class="tag you">POC 2b · Prompt as Pipeline · business user</span>
+          <div class="chain"><span>HR’s one prompt</span><i>→</i><span class="cb">Bronze</span><i>→</i><span>DAK skills + connectors</span><i>→</i><span class="cg">Gold</span></div>
+          <p>No Silver, no code, no infra · run the prompt again to refresh</p></div>
       </div>
-      <div class="box gold"><span class="k">Check both</span><h3>Same answer key</h3><p>Time, interventions, correctness, repeatability</p></div>
+      <div class="box gold"><span class="k">Compare 2a and 2b</span><h3>Same answer key</h3><p>Time, who was needed, correctness, repeatability</p></div>
     </div>
     <p class="rule"><b>Rule of thumb:</b> needed every day, audited, at scale? Build the pipeline. Need the answer table now, or testing an idea? Let the prompt be the pipeline.</p>
   </div>
@@ -359,14 +359,14 @@ ol.does { margin: 6px 0 0; padding-left: 22px; font-size: 18px; display: grid; g
 
 <!-- 5b -->
 <section class="slide" data-title="Prompt as Pipeline: the one prompt">
-  <span class="kick">01 · Prompt as Pipeline</span>
-  <h2>One business prompt, sources to Gold</h2>
+  <span class="kick">POC 2b · Prompt as Pipeline</span>
+  <h2>One business prompt, Bronze to Gold</h2>
   <div class="body">
     <div class="grid2" style="grid-template-columns:1.25fr 1fr;align-items:stretch">
-      <div class="bubble big"><b>HR lead · one prompt</b>I'm from HR. I need to know who didn't follow our attendance policy in October, and why. Work it out directly from the HR database, the badge files and the policy document. Don't build anything for it; just save the final result. First tell me the rules you found so I can confirm them, then save a table in our Gold area with each employee, their days in, late arrivals, whether they followed the policy and why not.</div>
+      <div class="bubble big"><b>HR lead · one prompt</b>I'm from HR. I need to know who didn't follow our attendance policy in October, and why. Use our HR data in BigQuery: employees, departments, badge swipes and the policy. Don't build anything for it; just save the final result. First tell me the rules you found so I can confirm them, then save a table in our Gold area with each employee, their days in, late arrivals, whether they followed the policy and why not.</div>
       <div class="box agent"><span class="k">What DAK's skills and connectors do for them</span>
         <ol class="does">
-          <li><b>Connectors</b> read the HR database, badge files and policy</li>
+          <li><b>BigQuery connector</b> reads Bronze from POC 1</li>
           <li>Shows the policy rules in plain words; <b>HR confirms</b></li>
           <li><b>Skills</b> handle repeated swipes, time zones, unmatched badges</li>
           <li>Works out who met the policy, in the agent itself</li>
@@ -477,15 +477,15 @@ department   D04 · Sales</div></div>
         <span class="arrow">→</span>
         <div class="box bronze"><span class="k">Bronze</span><h3>Exact copy</h3><p>Everything in BigQuery, untouched</p></div>
         <span class="arrow">→</span>
-        <div class="box silver"><span class="k">Silver</span><h3>Clean, matched</h3><p>Typed, one clock, rejects kept with a reason</p></div>
+        <div class="box silver"><span class="k">2a · Silver</span><h3>Clean, matched</h3><p>dbt pipeline; or 2b skips it, from one HR prompt</p></div>
         <span class="arrow">→</span>
         <div class="box gold"><span class="k">Gold</span><h3>The answer</h3><p>Compliant or not, and why</p></div>
         <span class="arrow">→</span>
         <div class="box acc"><span class="k">Use</span><h3>HR + Copilot</h3><p>Monthly report and live questions</p></div>
       </div>
-      <div class="brackets"><span class="b1">POC 1 · consolidate</span><span class="b2">POC 2 · transform with dbt</span></div>
+      <div class="brackets"><span class="b1">POC 1 · Pipeline as Prompt</span><span class="b2">POC 2 · 2a Pipeline as Prompt · 2b Prompt as Pipeline</span></div>
     </div>
-    <p class="foot">Each POC is a short series of plain-language prompts. The engineer approves every plan; the agent builds.</p>
+    <p class="foot">POC 2a builds Silver and Gold as a reusable dbt pipeline. POC 2b gets the same Gold from one HR prompt, with no Silver and no code.</p>
   </div>
 </section>
 
@@ -588,8 +588,8 @@ department   D04 · Sales</div></div>
     <div class="road">
       <div class="ms done"><div class="dot">✓</div><span class="st">Done · 29 Nov 2026</span><h3>Sources live</h3><p>Cloud SQL, the landing bucket and a least-privilege identity for the agent</p></div>
       <div class="ms now"><div class="dot">●</div><span class="st">Next</span><h3>POC 1 · Bronze</h3><p>Designed. Runs next.</p></div>
-      <div class="ms"><div class="dot">○</div><span class="st">To do</span><h3>POC 2 · Silver, Gold</h3><p>dbt models, HR-approved rules, the answer table</p></div>
-      <div class="ms"><div class="dot">○</div><span class="st">To do</span><h3>Prompt as Pipeline</h3><p>One prompt, sources to Gold; compared with POC 2</p></div>
+      <div class="ms"><div class="dot">○</div><span class="st">To do</span><h3>POC 2a · dbt pipeline</h3><p>Pipeline as Prompt: Silver and Gold, reusable later</p></div>
+      <div class="ms"><div class="dot">○</div><span class="st">To do</span><h3>POC 2b · HR prompt</h3><p>Prompt as Pipeline: Bronze to Gold; compared with 2a</p></div>
       <div class="ms"><div class="dot">○</div><span class="st">Later</span><h3>Production</h3><p>Scheduling, change data capture, Terraform, CI/CD</p></div>
     </div>
   </div>
@@ -606,7 +606,7 @@ department   D04 · Sales</div></div>
       <a href="06-poc1-prompts.html"><b>POC 1 prompts</b><span>The exact prompts, and what to check after each</span></a>
       <a href="03-poc-plan.html"><b>POC plan</b><span>Both POCs, step by step</span></a>
       <a href="01-data-agent-kit.html"><b>Data Agent Kit</b><span>Cost, setup, strengths and limits</span></a>
-      <a href="07-prompt-as-pipeline.html"><b>Prompt as Pipeline</b><span>The one prompt from the sources to a Gold table</span></a>
+      <a href="07-prompt-as-pipeline.html"><b>POC 2b · Prompt as Pipeline</b><span>The HR prompt from Bronze to a Gold table</span></a>
     </div>
   </div>
 </section>
