@@ -109,11 +109,13 @@ Then, without telling the agent what you changed:
 
 ---
 
-## Bonus: a question with nothing built ("Prompt as Pipeline")
+## Bonus: a quick question on Bronze
 
 > Quick question, and please don't create anything to answer it: using what's in Bronze, how many people badged in at each office each week in October, and how many badge-ins came from badges that don't belong to any employee?
 
 **What to check:** it answers with a query and creates nothing. Note how long it took. That's your evidence for answering an ad-hoc question straight from consolidated data.
+
+For **Prompt as Pipeline**, where one prompt goes from the sources to a Gold table with no pipeline built, see [Prompt as Pipeline](07-prompt-as-pipeline.md).
 
 ---
 

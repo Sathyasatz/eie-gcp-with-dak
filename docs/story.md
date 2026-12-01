@@ -58,16 +58,17 @@ The kit costs nothing. You pay only for the GCP services the agent uses, and thi
 
 | | **Pipeline as Prompt** | **Prompt as Pipeline** |
 |---|---|---|
-| In one line | The prompt **becomes** a pipeline | The prompt **does the pipeline's job**, once |
-| You give | A requirement: the result, the rules, the constraints | A question |
-| You get | Datasets, tables, load SQL and dbt models in git, running every day | An answer in minutes; nothing is built |
-| Your role | Approve the plan and design; check the tests | Read the SQL it ran; sanity-check the answer |
-| Changes GCP? | Yes: creates resources | No: read-only queries |
-| Repeatable | Exactly: same code, same result | Not guaranteed: the query may differ next time |
-| Example | "Consolidate the HR sources in BigQuery, incrementally and safely re-runnable" | "How many people badged in at each office each week in October?" |
-| In this project | POC 1 (Bronze) and POC 2 (Silver, Gold) | Profiling the sources; the Decision Copilot asking Gold |
+| In one line | The prompt **builds** a pipeline | The prompt **is** the pipeline |
+| The AI works at | Build time | Run time |
+| You give | A requirement, over a few prompts | The same requirement, as one prompt |
+| You get | Bronze, Silver and Gold, with load SQL and dbt models in git, running every day | Only the Gold table, written by the agent through the DAK connectors; no pipeline code |
+| Your role | Approve the plan and design; check the tests | Approve the rules and the SQL; check the table |
+| Refresh | The schedule runs the pipeline | Run the prompt again |
+| Repeatable | Exactly: same code, same result | To be measured: the agent may write different SQL next time |
+| Example | "Consolidate the HR sources in BigQuery, incrementally and safely re-runnable" | "Work out who broke the attendance policy in October, straight from the sources, and write it to a Gold table" |
+| In this project | POC 1 (Bronze) and POC 2 (Silver, Gold) | One prompt from the sources to `gold_hr.attendance_compliance_by_prompt` ([the prompt](07-prompt-as-pipeline.md)) |
 
-**They work together:** *explore* the raw sources with Prompt as Pipeline, *build* Bronze, Silver and Gold with Pipeline as Prompt, then *ask* the trusted Gold tables with Prompt as Pipeline again. Rule of thumb: if you ask the same question every week, turn it into a pipeline.
+**Two routes to the same answer:** both end at a Gold table answering HR's question, checked against the same answer key. Rule of thumb: needed every day, audited and at scale? Build the pipeline. Need the answer table now, or want to test an idea first? Let the prompt be the pipeline.
 
 More on cost, setup and strengths and limits: [Data Agent Kit](01-data-agent-kit.md).
 
@@ -225,6 +226,7 @@ Plan before changing anything. Dry-run every query and report its cost. Bronze i
 | Source systems: Cloud SQL `hr-ops`, bucket `eie-gcp-raw`, `dak-pipeline` identity | ✅ Done, 29 Nov 2026 |
 | POC 1: Consolidation | Next |
 | POC 2: Transformation | After POC 1 |
+| Prompt as Pipeline: one prompt, sources to Gold | To do; needs only the sources |
 | Next stage: scheduling, change data capture, Terraform, CI/CD | Later |
 
 ---
@@ -239,6 +241,7 @@ Plan before changing anything. Dry-run every query and report its cost. Bronze i
 | 4 | [Setup Runbook](04-setup-runbook.md) | Every command to configure GCP and load the sample data |
 | 5 | [Standards](05-standards.md) | Folder layout, naming, layer rules, security, cost, ways of working |
 | 6 | [POC 1 Prompts](06-poc1-prompts.md) | The prompts for sources → Bronze |
+| 7 | [Prompt as Pipeline](07-prompt-as-pipeline.md) | One prompt from the sources straight to a Gold table |
 | ▶ | [Interactive POC flow](poc-flow.html) | Click through each step, each table, and one record from source to Gold |
 
 *Next: [Data Agent Kit](01-data-agent-kit.md)*

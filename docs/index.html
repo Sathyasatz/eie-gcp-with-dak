@@ -180,8 +180,8 @@ table.t small { display: block; color: var(--muted); font-size: 16px; }
 .zero b { color: var(--accent); }
 
 /* Roadmap */
-.road { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; position: relative; }
-.road::before { content: ""; position: absolute; left: 12%; right: 12%; top: 22px; height: 3px; background: var(--line); }
+.road { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; position: relative; }
+.road::before { content: ""; position: absolute; left: 10%; right: 10%; top: 22px; height: 3px; background: var(--line); }
 .ms { text-align: center; padding: 0 12px; position: relative; }
 .dot { width: 46px; height: 46px; border-radius: 50%; margin: 0 auto 14px; display: grid; place-items: center; font-size: 20px; border: 3px solid var(--line); background: var(--surface); color: var(--muted); }
 .ms.done .dot { background: var(--ok); border-color: var(--ok); color: #fff; }
@@ -198,6 +198,22 @@ table.t small { display: block; color: var(--muted); font-size: 16px; }
 .links a.main { background: var(--accent-soft); border-color: transparent; }
 .links b { display: block; font-family: var(--font-display); font-size: 23px; margin-bottom: 4px; }
 .links span { font-size: 16px; color: var(--muted); }
+
+/* Routes and the one prompt */
+.routes { display: grid; grid-template-columns: 190px 1fr 210px; gap: 18px; align-items: stretch; }
+.routes > .box { display: flex; flex-direction: column; justify-content: center; }
+.rlanes { display: grid; gap: 14px; }
+.lane { border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; background: var(--surface-2); }
+.lane.agent { border-left: 5px solid var(--agent); } .lane.you { border-left: 5px solid var(--you); }
+.chain { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0 8px; }
+.chain span { border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 16px; background: var(--surface); }
+.chain i { font-style: normal; color: var(--muted); }
+.chain .cb { background: var(--bronze-soft); color: var(--bronze); border-color: transparent; }
+.chain .cs { background: var(--silver-soft); color: var(--silver); border-color: transparent; }
+.chain .cg { background: var(--gold-soft); color: var(--gold); border-color: transparent; font-weight: 600; }
+.lane p { font-size: 15px; color: var(--muted); }
+.bubble.big { font-size: 19px; line-height: 1.5; padding: 18px 22px; margin-top: 0; }
+ol.does { margin: 6px 0 0; padding-left: 22px; font-size: 18px; display: grid; gap: 8px; color: var(--ink); }
 
 /* ---------- Control bar ---------- */
 .bar { position: fixed; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 16px; font-size: 15px; }
@@ -232,7 +248,7 @@ table.t small { display: block; color: var(--muted); font-size: 16px; }
   .title-slide .lede, .lede { font-size: 17px; }
   .quote { font-size: 26px; }
   .hint { display: none; }
-  .stage, .grid2, .grid3, .grid4, .grid5, .dak, .cycle, .plan, .brackets, .ba, .rules3, .items, .road, .links, .kit, .ov { grid-template-columns: minmax(0, 1fr) !important; }
+  .stage, .routes, .grid2, .grid3, .grid4, .grid5, .dak, .cycle, .plan, .brackets, .ba, .rules3, .items, .road, .links, .kit, .ov { grid-template-columns: minmax(0, 1fr) !important; }
   .slide, .slide * { min-width: 0; }
   .viewport { max-width: 100vw; }
   .item { flex-wrap: wrap; }
@@ -301,38 +317,65 @@ table.t small { display: block; color: var(--muted); font-size: 16px; }
 <!-- 4 -->
 <section class="slide" data-title="Two ways to use it">
   <span class="kick">01 · Two ways to use it</span>
-  <h2>Same kit. Different end result.</h2>
+  <h2>Same kit. AI at build time, or at run time.</h2>
   <div class="body">
     <div class="grid2">
-      <div class="box agent mode"><span class="k">Mode 1 · build</span><h3>Pipeline as Prompt</h3>
-        <p class="hook">The prompt <b>becomes</b> a pipeline.</p>
-        <p>You describe the result. The agent plans, you approve, it builds. The pipeline keeps running after the chat ends.</p>
+      <div class="box agent mode"><span class="k">Mode 1 · AI at build time</span><h3>Pipeline as Prompt</h3>
+        <p class="hook">The prompt <b>builds</b> a pipeline.</p>
+        <p><b>Prompt once.</b> The agent builds the load SQL and dbt models, you approve. From then on <b>only the pipeline runs</b>, every day, with no prompt.</p>
         <div class="bubble"><b>You</b>Consolidate the HR sources into BigQuery. Only new data each time, never duplicates.</div>
-        <ul><li>Leaves behind: tables, SQL and dbt models in git</li><li>Best for: anything needed again tomorrow</li></ul>
+        <ul><li>Leaves behind: Bronze, Silver, Gold, code in git, a schedule</li><li>Best for: data needed every day, audited, at scale</li></ul>
       </div>
-      <div class="box you mode"><span class="k">Mode 2 · ask</span><h3>Prompt as Pipeline</h3>
-        <p class="hook">The prompt <b>does the pipeline's job</b>, once.</p>
-        <p>You ask a question. The agent finds the data, writes and dry-runs a query, and answers. Nothing is built.</p>
-        <div class="bubble"><b>You</b>How many people badged in at each office each week in October?</div>
-        <ul><li>Leaves behind: nothing to maintain</li><li>Best for: one-off questions and exploration</li></ul>
+      <div class="box you mode"><span class="k">Mode 2 · AI at run time</span><h3>Prompt as Pipeline</h3>
+        <p class="hook">The prompt <b>is</b> the pipeline.</p>
+        <p><b>No pipeline.</b> Every time, <b>the prompt runs</b>: the agent uses DAK's connectors to read the sources, transform the data and write only the Gold table.</p>
+        <div class="bubble"><b>You</b>Work out who broke the attendance policy in October, straight from the sources, and write it to a Gold table.</div>
+        <ul><li>Leaves behind: the Gold table, nothing else</li><li>Refresh: run the prompt again</li></ul>
       </div>
     </div>
   </div>
 </section>
 
 <!-- 5 -->
-<section class="slide" data-title="How the two modes work together">
+<section class="slide" data-title="Two routes to the same Gold table">
   <span class="kick">01 · Two ways to use it</span>
-  <h2>They work together</h2>
+  <h2>Two routes to the same Gold table</h2>
   <div class="body">
-    <div class="cycle">
-      <div class="box you"><span class="k">1 · Explore</span><h3>Ask the raw sources</h3><p>Prompt as Pipeline: what's there, how clean it is. Nothing built yet.</p><span class="tag you" style="margin-top:12px">POC 1 · profiling</span></div>
-      <span class="arrow">→</span>
-      <div class="box agent"><span class="k">2 · Build</span><h3>Bronze, Silver, Gold</h3><p>Pipeline as Prompt: turn what you learned into tables that refresh daily.</p><span class="tag agent" style="margin-top:12px">POC 1 + POC 2</span></div>
-      <span class="arrow">→</span>
-      <div class="box you"><span class="k">3 · Ask</span><h3>Ask trusted Gold</h3><p>Prompt as Pipeline again: fast, consistent answers for HR and the Copilot.</p><span class="tag you" style="margin-top:12px">Decision Copilot</span></div>
+    <div class="routes">
+      <div class="box"><span class="k">Sources</span><h3>3 systems</h3><p>HR database, badge files, policy PDF</p></div>
+      <div class="rlanes">
+        <div class="lane agent"><span class="tag agent">A · Pipeline as Prompt</span>
+          <div class="chain"><span>Prompts build it</span><i>→</i><span class="cb">Bronze</span><i>→</i><span class="cs">Silver</span><i>→</i><span class="cg">Gold</span></div>
+          <p>Code in git · runs every day on its own · POC 1 + POC 2</p></div>
+        <div class="lane you"><span class="tag you">B · Prompt as Pipeline</span>
+          <div class="chain"><span>One prompt</span><i>→</i><span>Agent + DAK connectors read and transform</span><i>→</i><span class="cg">Gold</span></div>
+          <p>No code, no layers, no schedule · run the prompt again to refresh</p></div>
+      </div>
+      <div class="box gold"><span class="k">Check both</span><h3>Same answer key</h3><p>Time, interventions, correctness, repeatability</p></div>
     </div>
-    <p class="rule"><b>Rule of thumb:</b> asking the same question every week? Turn it into a pipeline. Need an answer once? Just ask.</p>
+    <p class="rule"><b>Rule of thumb:</b> needed every day, audited, at scale? Build the pipeline. Need the answer table now, or testing an idea? Let the prompt be the pipeline.</p>
+  </div>
+</section>
+
+<!-- 5b -->
+<section class="slide" data-title="Prompt as Pipeline: the one prompt">
+  <span class="kick">01 · Prompt as Pipeline</span>
+  <h2>One prompt, sources to Gold</h2>
+  <div class="body">
+    <div class="grid2" style="grid-template-columns:1.25fr 1fr;align-items:stretch">
+      <div class="bubble big"><b>You · one prompt</b>I need HR's attendance answer as a Gold table, and I don't want a pipeline built for it. Use the Data Agent Kit connectors and work straight from the sources: the <code>hris</code> database, the October badge files and the policy PDF. Read the rules from the policy, work out who met it in October and who didn't, and write one table, <code>gold_hr.attendance_compliance_by_prompt</code>. Create nothing else. Show me the rules, the SQL and its cost first, and wait for my OK.</div>
+      <div class="box agent"><span class="k">What the agent does, through the connectors</span>
+        <ol class="does">
+          <li>Reads employees and departments from <b>Cloud SQL</b></li>
+          <li>Reads the badge files from <b>Cloud Storage</b></li>
+          <li>Reads the policy PDF and quotes each rule</li>
+          <li>Waits for your OK on rules, SQL and cost</li>
+          <li>Transforms in <b>BigQuery</b> and writes the Gold table</li>
+          <li>Drops anything temporary and reports the counts</li>
+        </ol>
+      </div>
+    </div>
+    <p class="foot">Shortened. The full prompt and what to check are on the <a href="07-prompt-as-pipeline.html">Prompt as Pipeline</a> page.</p>
   </div>
 </section>
 
@@ -546,6 +589,7 @@ department   D04 · Sales</div></div>
       <div class="ms done"><div class="dot">✓</div><span class="st">Done · 29 Nov 2026</span><h3>Sources live</h3><p>Cloud SQL, the landing bucket and a least-privilege identity for the agent</p></div>
       <div class="ms now"><div class="dot">●</div><span class="st">Next</span><h3>POC 1 · Bronze</h3><p>Designed. Runs next.</p></div>
       <div class="ms"><div class="dot">○</div><span class="st">To do</span><h3>POC 2 · Silver, Gold</h3><p>dbt models, HR-approved rules, the answer table</p></div>
+      <div class="ms"><div class="dot">○</div><span class="st">To do</span><h3>Prompt as Pipeline</h3><p>One prompt, sources to Gold; compared with POC 2</p></div>
       <div class="ms"><div class="dot">○</div><span class="st">Later</span><h3>Production</h3><p>Scheduling, change data capture, Terraform, CI/CD</p></div>
     </div>
   </div>
@@ -562,7 +606,7 @@ department   D04 · Sales</div></div>
       <a href="06-poc1-prompts.html"><b>POC 1 prompts</b><span>The exact prompts, and what to check after each</span></a>
       <a href="03-poc-plan.html"><b>POC plan</b><span>Both POCs, step by step</span></a>
       <a href="01-data-agent-kit.html"><b>Data Agent Kit</b><span>Cost, setup, strengths and limits</span></a>
-      <a href="02-gcp-data-services.html"><b>GCP data services</b><span>Every service, explained simply</span></a>
+      <a href="07-prompt-as-pipeline.html"><b>Prompt as Pipeline</b><span>The one prompt from the sources to a Gold table</span></a>
     </div>
   </div>
 </section>
@@ -575,7 +619,7 @@ department   D04 · Sales</div></div>
   <a class="brand" href="#1">EIE <span>on GCP</span></a>
   <div class="ctl">
     <button class="btn" id="prev" aria-label="Previous slide">‹ Back</button>
-    <span class="count" id="count" aria-live="polite">1 / 16</span>
+    <span class="count" id="count" aria-live="polite">1 / 17</span>
     <button class="btn" id="next" aria-label="Next slide">Next ›</button>
   </div>
   <div class="right">

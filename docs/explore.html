@@ -464,19 +464,19 @@ details.oneprompt summary { cursor: pointer; font-weight: 500; color: var(--acce
 
     <div class="card" style="margin-top:16px">
       <h3>Two ways to use it</h3>
-      <p class="sub" style="margin-bottom:12px">The same kit, the same agent, the same tools. What differs is <b>what you want at the end</b>: something that keeps running, or an answer now.</p>
+      <p class="sub" style="margin-bottom:12px">The same kit, the same agent, the same connectors. What differs is <b>when the AI works</b>: at build time, producing a pipeline that runs on its own, or at run time, doing the work itself each time you prompt.</p>
       <div class="defs">
         <div class="def build">
-          <span class="k">Mode 1 · build</span>
+          <span class="k">Mode 1 · AI at build time</span>
           <h4>Pipeline as Prompt</h4>
-          <p class="hook">The prompt <b>becomes</b> a pipeline.</p>
-          <p class="sub">You describe the result you want. The agent plans, you approve, and it builds real resources and code: datasets, tables, load SQL, dbt models. When the chat ends, the pipeline stays and keeps running.</p>
+          <p class="hook">The prompt <b>builds</b> a pipeline.</p>
+          <p class="sub">You describe the result. The agent plans, you approve, and it builds the pipeline: load SQL, dbt Bronze, Silver and Gold, tests, a schedule. From then on only the pipeline runs, every day, with no prompt.</p>
         </div>
         <div class="def ask">
-          <span class="k">Mode 2 · ask</span>
+          <span class="k">Mode 2 · AI at run time</span>
           <h4>Prompt as Pipeline</h4>
-          <p class="hook">The prompt <b>does the pipeline's job</b>, once.</p>
-          <p class="sub">You ask a question. The agent finds the data, writes a query, dry-runs it, runs it and answers. Nothing is created and nothing keeps running. The next question starts fresh.</p>
+          <p class="hook">The prompt <b>is</b> the pipeline.</p>
+          <p class="sub">No pipeline is built or scheduled. Every time, the prompt runs: the agent uses the Data Agent Kit connectors as its tools, reads the sources, does the transformation and writes only the Gold table.</p>
         </div>
       </div>
       <div class="seg" role="tablist" id="modeTabs">
@@ -492,15 +492,15 @@ details.oneprompt summary { cursor: pointer; font-weight: 500; color: var(--acce
       <div class="table-scroll"><table class="out" style="margin-top:0">
         <thead><tr><th></th><th>Pipeline as Prompt</th><th>Prompt as Pipeline</th></tr></thead>
         <tbody>
-          <tr><td>You give</td><td>A requirement: the result, the rules, the constraints</td><td>A question</td></tr>
-          <tr><td>You get</td><td>Resources and code in git that keep running</td><td>An answer: a number, a table, a chart</td></tr>
-          <tr><td>Runs</td><td>Again and again, on a schedule, without the agent</td><td>Once, while you wait</td></tr>
-          <tr><td>Your role</td><td>Approve the plan and design; check the tests</td><td>Read the query it ran; sanity-check the answer</td></tr>
-          <tr><td>Changes GCP?</td><td>Yes: creates datasets, tables, connections, jobs</td><td>No: read-only queries</td></tr>
-          <tr><td>Repeatable</td><td>Exactly: same code, same result for the same data</td><td>Not guaranteed: ask again and the query may differ</td></tr>
-          <tr><td>Cost</td><td>Build once, then small daily runs</td><td>Pay per question (bytes scanned)</td></tr>
-          <tr><td>Time to value</td><td>Hours to days</td><td>Minutes</td></tr>
-          <tr><td>In this project</td><td>POC 1 (Bronze) and POC 2 (Silver, Gold)</td><td>Profiling the sources; the Decision Copilot asking Gold</td></tr>
+          <tr><td>The AI works at</td><td>Build time</td><td>Run time</td></tr>
+          <tr><td>You give</td><td>A requirement, over a few prompts</td><td>The same requirement, as one prompt</td></tr>
+          <tr><td>You get</td><td>A pipeline: load SQL, dbt models, tests, a schedule, all in git</td><td>Only the result: the Gold table</td></tr>
+          <tr><td>Layers</td><td>Bronze, Silver, Gold</td><td>Sources straight to Gold</td></tr>
+          <tr><td>Runs each day</td><td>The pipeline, on its own</td><td>The agent, when you prompt</td></tr>
+          <tr><td>Your role</td><td>Approve the plan and design; check the tests</td><td>Approve the rules and the SQL; check the table</td></tr>
+          <tr><td>Repeatable</td><td>Exactly: same code, same result</td><td>To be measured: the agent may write different SQL next time</td></tr>
+          <tr><td>Time to first answer</td><td>Hours to days</td><td>Minutes</td></tr>
+          <tr><td>In this project</td><td>POC 1 (Bronze) and POC 2 (Silver, Gold)</td><td>One prompt to <code>gold_hr.attendance_compliance_by_prompt</code> (<a href="07-prompt-as-pipeline.html">the prompt</a>)</td></tr>
         </tbody>
       </table></div>
 
@@ -508,13 +508,13 @@ details.oneprompt summary { cursor: pointer; font-weight: 500; color: var(--acce
       <div class="scen" id="scen"></div>
       <div class="scen-out" id="scenOut" aria-live="polite"><span class="sub">Click a request above to see which mode fits, and why.</span></div>
 
-      <p class="mode-h">They work together</p>
+      <p class="mode-h">Two routes to the same answer</p>
       <div class="cycle">
-        <div class="ask"><b>1 · Explore</b>Prompt as Pipeline. Ask about the raw sources: what's there, how clean it is. Nothing is built yet.</div><i>→</i>
-        <div class="build"><b>2 · Build</b>Pipeline as Prompt. Turn what you learned into Bronze, Silver and Gold that refresh daily. POC 1 and POC 2.</div><i>→</i>
-        <div class="ask"><b>3 · Ask</b>Prompt as Pipeline again, now on trusted Gold tables. HR leads and the Decision Copilot get fast, consistent answers.</div>
+        <div class="build"><b>A · Pipeline as Prompt</b>Sources → Bronze → Silver → Gold. Built by POC 1 and POC 2; runs every day on its own.</div><i>+</i>
+        <div class="ask"><b>B · Prompt as Pipeline</b>Sources → Gold in one prompt. The agent reads, transforms and writes through the connectors, each time it runs.</div><i>→</i>
+        <div><b>Check both</b>Against the same answer key: time, interventions, correctness and repeatability.</div>
       </div>
-      <p class="note" style="margin-top:10px">Rule of thumb: if you find yourself asking the same question every week, turn it into a pipeline. If you need an answer once, just ask.</p>
+      <p class="note" style="margin-top:10px">Rule of thumb: needed every day, audited, at scale? Build the pipeline. Need the answer table now, or testing an idea first? Let the prompt be the pipeline.</p>
     </div>
 
     <div class="two" style="margin-top:16px">
@@ -904,10 +904,10 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
   var modes = {
     pap: {
       prompt: "Consolidate the HR database, the daily badge files and the policy PDF into BigQuery. Load only what's new each time, never duplicate, and keep all the code in the repo.",
-      flow: ["Prompt", "Agent profiles", "Plan", "You approve", "Build", "Test", "Runs daily"],
-      leaves: [["Left behind", "Datasets, tables, load SQL and dbt models, all in git"], ["Best for", "Anything you'll need again tomorrow"]],
-      side: '<h3 style="font-size:1.05rem">Pipeline as Prompt: build once, run every day</h3>' +
-        '<p class="sub">The prompt is the <b>specification</b>. DAK\'s skills give the agent Google\'s best practice for the build; its tools let it create the resources and run the SQL. The engineer approves each plan before anything changes. The result keeps running without the agent.</p>' +
+      flow: ["Prompts", "Agent profiles", "Plan", "You approve", "Builds the pipeline", "Pipeline runs daily"],
+      leaves: [["Left behind", "Bronze, Silver, Gold; load SQL, dbt models and a schedule in git"], ["Best for", "Data needed every day, audited, at scale"]],
+      side: '<h3 style="font-size:1.05rem">Pipeline as Prompt: AI at build time</h3>' +
+        '<p class="sub">The prompt is the <b>specification</b>. DAK\'s skills give the agent Google\'s best practice for the build; its connectors let it create the resources and run the SQL. Once built, the pipeline runs without the agent.</p>' +
         '<b style="font-size:.9rem">In our HR case</b><ul class="eg">' +
         '<li>Copy the three sources into <code>bronze_hr</code>, incrementally (POC 1)</li>' +
         '<li>Build Silver and Gold with dbt: match swipes, apply the rules (POC 2)</li>' +
@@ -915,31 +915,31 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
         '<div class="watch"><b>Watch out:</b> the agent\'s plan is only as good as the requirement. Be specific about keys, re-runs and what must not change, and review before approving.</div>'
     },
     pap2: {
-      prompt: "Using what's already in BigQuery, how many people badged in at each office each week in October? Don't create anything.",
-      flow: ["Question", "Agent finds the tables", "Writes SQL", "Dry-run", "Runs", "Answer"],
-      leaves: [["Left behind", "Nothing: no tables, no jobs, no code to maintain"], ["Best for", "One-off questions, exploration, checks"]],
-      side: '<h3 style="font-size:1.05rem">Prompt as Pipeline: ask now, nothing to maintain</h3>' +
-        '<p class="sub">The prompt <b>is</b> the pipeline, for one run. The agent uses DAK\'s tools to look at the tables, write the query, dry-run it for cost and run it. You get the answer and the SQL it used, so you can check it.</p>' +
+      prompt: "I need HR's attendance answer as a Gold table, without building a pipeline. Use the connectors, read the HR database, the October badge files and the policy PDF where they are, and write gold_hr.attendance_compliance_by_prompt. Create nothing else, and show me the rules and the SQL first.",
+      flow: ["One prompt", "Reads Cloud SQL", "Reads the files", "Reads the PDF rules", "You approve", "Transforms in BigQuery", "Writes Gold"],
+      leaves: [["Left behind", "The Gold table, and nothing else"], ["Refresh", "Run the prompt again"]],
+      side: '<h3 style="font-size:1.05rem">Prompt as Pipeline: AI at run time</h3>' +
+        '<p class="sub">The prompt <b>is</b> the pipeline. The agent uses the Data Agent Kit connectors (BigQuery, Cloud SQL, Cloud Storage) as its tools and does the transformation itself. No Bronze or Silver, no dbt, no schedule.</p>' +
         '<b style="font-size:.9rem">In our HR case</b><ul class="eg">' +
-        '<li>“How many badge lines have no matching employee?” while profiling</li>' +
-        '<li>“Which office had the most late arrivals last week?”</li>' +
-        '<li>The Decision Copilot answering a manager, on the Gold tables</li></ul>' +
-        '<div class="watch"><b>Watch out:</b> it\'s only as good as the data it reads. On raw, messy sources answers can differ run to run; on clean Gold tables they\'re fast and consistent. That\'s why POC 1 and POC 2 come first.</div>'
+        '<li>One prompt from the three sources to the Gold table (<a href="07-prompt-as-pipeline.html">the full prompt</a>)</li>' +
+        '<li>Compared with the dbt-built Gold from POC 2 and the answer key</li>' +
+        '<li>Run again in a fresh session to test repeatability</li></ul>' +
+        '<div class="watch"><b>Watch out:</b> every run is new agent work. The SQL can differ from run to run, and there are no Bronze or Silver layers to trace back through. Approve the rules and the SQL each time, and check the result.</div>'
     }
   };
   var scenarios = [
-    { q: "HR wants the compliance table refreshed every morning", m: "build",
-      why: "It's needed every day, by many people, and must give the same answer for the same data. Build it once; let it run." },
-    { q: "“How many people came in last Friday?”", m: "ask",
-      why: "A one-off question. Building a table for it would cost more than it's worth. Ask, check the SQL, done." },
-    { q: "Before designing Silver: what's wrong with the badge data?", m: "ask",
-      why: "Exploration. Read-only queries that count duplicates, nulls and odd formats. The findings shape what you build next." },
+    { q: "HR wants the compliance table refreshed every morning, for years", m: "build",
+      why: "Needed daily, by many people, with an audit trail. Build it once; the pipeline runs without the agent." },
+    { q: "Leadership wants October's compliance table by this afternoon", m: "ask",
+      why: "One prompt from the sources to a Gold table, in minutes. No pipeline to build first." },
+    { q: "Check the policy logic is right before investing in dbt", m: "ask",
+      why: "Let a prompt produce the Gold table, compare it with the answer key, then decide what to build." },
     { q: "Load each new day's badge file into BigQuery", m: "build",
-      why: "Repeats every day and must never duplicate. That's an incremental, idempotent load: exactly what POC 1 builds." },
-    { q: "A manager asks the Copilot: “Is my team meeting the policy?”", m: "ask",
-      why: "A live question on trusted Gold tables. The pipeline already did the hard work, so the answer is fast and consistent." },
-    { q: "HR publishes version 4 of the attendance policy", m: "build",
-      why: "The policy load picks up the new PDF, HR approves the new thresholds, and the pipeline applies them from then on. No one-off fix." }
+      why: "Repeats every day and must never duplicate: an incremental, idempotent load. That's what POC 1 builds." },
+    { q: "Auditors need to trace every number back to a source row", m: "build",
+      why: "Bronze and Silver keep the history and lineage. A prompt run writes only the final table." },
+    { q: "The same table once, for one office over one quarter", m: "ask",
+      why: "A variation you need once. Re-prompt with the new scope; nothing to maintain afterwards." }
   ];
   var scenEl = document.getElementById("scen"), scenOut = document.getElementById("scenOut");
   scenarios.forEach(function (s) {
