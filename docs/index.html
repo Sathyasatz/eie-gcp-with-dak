@@ -320,16 +320,16 @@ ol.does { margin: 6px 0 0; padding-left: 22px; font-size: 18px; display: grid; g
   <h2>Same kit. AI at build time, or at run time.</h2>
   <div class="body">
     <div class="grid2">
-      <div class="box agent mode"><span class="k">Mode 1 · AI at build time</span><h3>Pipeline as Prompt</h3>
+      <div class="box agent mode"><span class="k">Mode 1 · AI at build time · for data engineers</span><h3>Pipeline as Prompt</h3>
         <p class="hook">The prompt <b>builds</b> a pipeline.</p>
         <p><b>Prompt once.</b> The agent builds the load SQL and dbt models, you approve. From then on <b>only the pipeline runs</b>, every day, with no prompt.</p>
-        <div class="bubble"><b>You</b>Consolidate the HR sources into BigQuery. Only new data each time, never duplicates.</div>
+        <div class="bubble"><b>Data engineer</b>Consolidate the HR sources into BigQuery. Only new data each time, never duplicates.</div>
         <ul><li>Leaves behind: Bronze, Silver, Gold, code in git, a schedule</li><li>Best for: data needed every day, audited, at scale</li></ul>
       </div>
-      <div class="box you mode"><span class="k">Mode 2 · AI at run time</span><h3>Prompt as Pipeline</h3>
+      <div class="box you mode"><span class="k">Mode 2 · AI at run time · for business users</span><h3>Prompt as Pipeline</h3>
         <p class="hook">The prompt <b>is</b> the pipeline.</p>
-        <p><b>Only the coding agent.</b> Every time, <b>the prompt runs</b>: the agent reads the sources through DAK's connectors, transforms the data itself and writes only the Gold table. No pipeline, no infra.</p>
-        <div class="bubble"><b>You</b>Work out who broke the attendance policy in October, straight from the sources, and write it to a Gold table.</div>
+        <p><b>Replaces data engineering.</b> A business user asks in plain words; DAK's <b>skills and connectors</b> do the work. Every time, the prompt runs and writes only the Gold table. No pipeline, no infra.</p>
+        <div class="bubble"><b>HR lead</b>Who didn't follow our attendance policy in October, and why? Save it as a table we can use.</div>
         <ul><li>Leaves behind: the Gold table, nothing else</li><li>Refresh: run the prompt again</li></ul>
       </div>
     </div>
@@ -344,12 +344,12 @@ ol.does { margin: 6px 0 0; padding-left: 22px; font-size: 18px; display: grid; g
     <div class="routes">
       <div class="box"><span class="k">Sources</span><h3>3 systems</h3><p>HR database, badge files, policy PDF</p></div>
       <div class="rlanes">
-        <div class="lane agent"><span class="tag agent">A · Pipeline as Prompt</span>
+        <div class="lane agent"><span class="tag agent">A · Pipeline as Prompt · data engineer</span>
           <div class="chain"><span>Prompts build it</span><i>→</i><span class="cb">Bronze</span><i>→</i><span class="cs">Silver</span><i>→</i><span class="cg">Gold</span></div>
           <p>Code in git · runs every day on its own · POC 1 + POC 2</p></div>
-        <div class="lane you"><span class="tag you">B · Prompt as Pipeline</span>
-          <div class="chain"><span>One prompt</span><i>→</i><span>Coding agent reads through connectors and transforms</span><i>→</i><span class="cg">Gold</span></div>
-          <p>Only the coding agent · no pipeline, no infra, no layers · run the prompt again to refresh</p></div>
+        <div class="lane you"><span class="tag you">B · Prompt as Pipeline · business user</span>
+          <div class="chain"><span>One prompt</span><i>→</i><span>DAK skills + connectors do the data engineering</span><i>→</i><span class="cg">Gold</span></div>
+          <p>Plain-language prompt · no pipeline, no infra, no layers · run it again to refresh</p></div>
       </div>
       <div class="box gold"><span class="k">Check both</span><h3>Same answer key</h3><p>Time, interventions, correctness, repeatability</p></div>
     </div>
@@ -360,22 +360,22 @@ ol.does { margin: 6px 0 0; padding-left: 22px; font-size: 18px; display: grid; g
 <!-- 5b -->
 <section class="slide" data-title="Prompt as Pipeline: the one prompt">
   <span class="kick">01 · Prompt as Pipeline</span>
-  <h2>One prompt, sources to Gold</h2>
+  <h2>One business prompt, sources to Gold</h2>
   <div class="body">
     <div class="grid2" style="grid-template-columns:1.25fr 1fr;align-items:stretch">
-      <div class="bubble big"><b>You · one prompt</b>I need HR's attendance answer for October as a Gold table, made by you alone. No pipeline and no infrastructure for the transformation. Use the Data Agent Kit connectors to read the <code>hris</code> database, the October badge files and the policy PDF. Read the rules from the policy, do the transformation yourself, and write only one table, <code>gold_hr.attendance_compliance_by_prompt</code>. Show me the rules, your method and the first rows first, and wait for my OK.</div>
-      <div class="box agent"><span class="k">What the agent does, through the connectors</span>
+      <div class="bubble big"><b>HR lead · one prompt</b>I'm from HR. I need to know who didn't follow our attendance policy in October, and why. Work it out directly from the HR database, the badge files and the policy document. Don't build anything for it; just save the final result. First tell me the rules you found so I can confirm them, then save a table in our Gold area with each employee, their days in, late arrivals, whether they followed the policy and why not.</div>
+      <div class="box agent"><span class="k">What DAK's skills and connectors do for them</span>
         <ol class="does">
-          <li>Reads employees and departments from <b>Cloud SQL</b></li>
-          <li>Reads the badge files from <b>Cloud Storage</b></li>
-          <li>Reads the policy PDF and quotes each rule</li>
-          <li>Transforms the data itself, in the session</li>
-          <li>Waits for your OK on rules, method and preview</li>
-          <li>Writes only the Gold table to <b>BigQuery</b> and reports the counts</li>
+          <li><b>Connectors</b> read the HR database, badge files and policy</li>
+          <li>Shows the policy rules in plain words; <b>HR confirms</b></li>
+          <li><b>Skills</b> handle repeated swipes, time zones, unmatched badges</li>
+          <li>Works out who met the policy, in the agent itself</li>
+          <li><b>Connector</b> writes only the Gold table to BigQuery</li>
+          <li>Reports in plain words, flagging anything unsure</li>
         </ol>
       </div>
     </div>
-    <p class="foot">No connections, external tables, staging tables or jobs are created. Shortened; the full prompt and what to check are on the <a href="07-prompt-as-pipeline.html">Prompt as Pipeline</a> page.</p>
+    <p class="foot">No data engineering in the prompt, on purpose: the test is whether the skills catch it. Shortened; the full prompt and what to check are on the <a href="07-prompt-as-pipeline.html">Prompt as Pipeline</a> page.</p>
   </div>
 </section>
 

@@ -59,13 +59,14 @@ The kit costs nothing. You pay only for the GCP services the agent uses, and thi
 | | **Pipeline as Prompt** | **Prompt as Pipeline** |
 |---|---|---|
 | In one line | The prompt **builds** a pipeline | The prompt **is** the pipeline |
+| Who prompts | A data engineer | A business user, such as HR; DAK's skills and connectors do the data engineering |
 | The AI works at | Build time | Run time |
-| You give | A requirement, over a few prompts | The same requirement, as one prompt |
+| You give | A requirement, over a few prompts | The business question, in plain words, as one prompt |
 | You get | Bronze, Silver and Gold, with load SQL and dbt models in git, running every day | Only the Gold table: the coding agent reads through the DAK connectors and transforms itself; no pipeline, no infra |
 | Your role | Approve the plan and design; check the tests | Approve the rules and the method; check the table |
 | Refresh | The schedule runs the pipeline | Run the prompt again |
 | Repeatable | Exactly: same code, same result | To be measured: the agent may work it out differently next time |
-| Example | "Consolidate the HR sources in BigQuery, incrementally and safely re-runnable" | "Work out who broke the attendance policy in October, straight from the sources, and write it to a Gold table" |
+| Example | "Consolidate the HR sources in BigQuery, incrementally and safely re-runnable" | "I'm from HR. Who didn't follow our attendance policy in October, and why? Save it as a table we can use." |
 | In this project | POC 1 (Bronze) and POC 2 (Silver, Gold) | One prompt from the sources to `gold_hr.attendance_compliance_by_prompt` ([the prompt](07-prompt-as-pipeline.md)) |
 
 **Two routes to the same answer:** both end at a Gold table answering HR's question, checked against the same answer key. Rule of thumb: needed every day, audited and at scale? Build the pipeline. Need the answer table now, or want to test an idea first? Let the prompt be the pipeline.

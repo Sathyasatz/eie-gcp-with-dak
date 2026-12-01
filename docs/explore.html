@@ -467,16 +467,16 @@ details.oneprompt summary { cursor: pointer; font-weight: 500; color: var(--acce
       <p class="sub" style="margin-bottom:12px">The same kit, the same agent, the same connectors. What differs is <b>when the AI works</b>: at build time, producing a pipeline that runs on its own, or at run time, doing the work itself each time you prompt.</p>
       <div class="defs">
         <div class="def build">
-          <span class="k">Mode 1 · AI at build time</span>
+          <span class="k">Mode 1 · AI at build time · data engineers</span>
           <h4>Pipeline as Prompt</h4>
           <p class="hook">The prompt <b>builds</b> a pipeline.</p>
           <p class="sub">You describe the result. The agent plans, you approve, and it builds the pipeline: load SQL, dbt Bronze, Silver and Gold, tests, a schedule. From then on only the pipeline runs, every day, with no prompt.</p>
         </div>
         <div class="def ask">
-          <span class="k">Mode 2 · AI at run time</span>
+          <span class="k">Mode 2 · AI at run time · business users</span>
           <h4>Prompt as Pipeline</h4>
           <p class="hook">The prompt <b>is</b> the pipeline.</p>
-          <p class="sub">Only the coding agent: no pipeline and no infrastructure for the transformation. Every time, the prompt runs: the agent reads the sources through the Data Agent Kit connectors, does the transformation itself and writes only the Gold table.</p>
+          <p class="sub">For business users, replacing the data engineering step. They ask in plain words; DAK's skills and connectors do the work. Only the coding agent, no pipeline, no infrastructure: every time, the prompt runs and writes only the Gold table.</p>
         </div>
       </div>
       <div class="seg" role="tablist" id="modeTabs">
@@ -492,6 +492,7 @@ details.oneprompt summary { cursor: pointer; font-weight: 500; color: var(--acce
       <div class="table-scroll"><table class="out" style="margin-top:0">
         <thead><tr><th></th><th>Pipeline as Prompt</th><th>Prompt as Pipeline</th></tr></thead>
         <tbody>
+          <tr><td>Who prompts</td><td>A data engineer</td><td>A business user, such as HR</td></tr>
           <tr><td>The AI works at</td><td>Build time</td><td>Run time</td></tr>
           <tr><td>You give</td><td>A requirement, over a few prompts</td><td>The same requirement, as one prompt</td></tr>
           <tr><td>You get</td><td>A pipeline: load SQL, dbt models, tests, a schedule, all in git</td><td>Only the result: the Gold table</td></tr>
@@ -512,7 +513,7 @@ details.oneprompt summary { cursor: pointer; font-weight: 500; color: var(--acce
       <p class="mode-h">Two routes to the same answer</p>
       <div class="cycle">
         <div class="build"><b>A · Pipeline as Prompt</b>Sources → Bronze → Silver → Gold. Built by POC 1 and POC 2; runs every day on its own.</div><i>+</i>
-        <div class="ask"><b>B · Prompt as Pipeline</b>Sources → Gold in one prompt. Only the coding agent: it reads through the connectors, transforms, and writes Gold, each time.</div><i>→</i>
+        <div class="ask"><b>B · Prompt as Pipeline</b>Sources → Gold in one business prompt. DAK's skills and connectors do the data engineering, each time it runs.</div><i>→</i>
         <div><b>Check both</b>Against the same answer key: time, interventions, correctness and repeatability.</div>
       </div>
       <p class="note" style="margin-top:10px">Rule of thumb: needed every day, audited, at scale? Build the pipeline. Need the answer table now, or testing an idea first? Let the prompt be the pipeline.</p>
@@ -916,13 +917,13 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
         '<div class="watch"><b>Watch out:</b> the agent\'s plan is only as good as the requirement. Be specific about keys, re-runs and what must not change, and review before approving.</div>'
     },
     pap2: {
-      prompt: "I need HR's attendance answer for October as a Gold table, made by you alone. No pipeline, no infrastructure for the transformation. Read the HR database, the badge files and the policy PDF through the connectors, do the transformation yourself, and write only gold_hr.attendance_compliance_by_prompt. Show me the rules and a preview first.",
-      flow: ["One prompt", "Reads Cloud SQL", "Reads the files", "Reads the PDF rules", "Transforms itself", "You approve", "Writes only Gold"],
+      prompt: "I'm from HR. Who didn't follow our attendance policy in October, and why? Work it out from the HR database, the badge files and the policy document. Don't build anything; tell me the rules you found so I can confirm them, then save the result as a table in our Gold area.",
+      flow: ["Business prompt", "Connectors read the sources", "HR confirms the rules", "Skills handle the data", "Writes only Gold"],
       leaves: [["Left behind", "The Gold table, and nothing else"], ["Refresh", "Run the prompt again"]],
       side: '<h3 style="font-size:1.05rem">Prompt as Pipeline: AI at run time</h3>' +
-        '<p class="sub">The prompt <b>is</b> the pipeline. The agent uses the Data Agent Kit connectors (BigQuery, Cloud SQL, Cloud Storage) as its tools and does the transformation itself. No connections, external tables, Bronze, Silver, dbt or schedule.</p>' +
+        '<p class="sub">The prompt <b>is</b> the pipeline, and a business user writes it. DAK\'s <b>skills</b> bring the data engineering know-how; its <b>connectors</b> (Cloud SQL, Cloud Storage, BigQuery) read and write. No connections, external tables, Bronze, Silver, dbt or schedule.</p>' +
         '<b style="font-size:.9rem">In our HR case</b><ul class="eg">' +
-        '<li>One prompt from the three sources to the Gold table (<a href="07-prompt-as-pipeline.html">the full prompt</a>)</li>' +
+        '<li>An HR lead\'s plain-language prompt, from the three sources to the Gold table (<a href="07-prompt-as-pipeline.html">the full prompt</a>)</li>' +
         '<li>Compared with the dbt-built Gold from POC 2 and the answer key</li>' +
         '<li>Run again in a fresh session to test repeatability</li></ul>' +
         '<div class="watch"><b>Watch out:</b> every run is new agent work. The method can differ from run to run, there are no Bronze or Silver layers to trace back through, and it only suits data small enough for the agent to handle. Approve the rules each time, and check the result.</div>'
