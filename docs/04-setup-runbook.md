@@ -207,7 +207,9 @@ This one connection backs the badge external table, the PDF object table and the
 
 ---
 
-## Part D: teardown (same day)
+## Part D: teardown (after POC 2b)
+
+Between POC 2a and POC 2b, **pause instead**: `gcloud sql instances patch $SQL_INSTANCE --activation-policy=NEVER`. POC 2b needs Bronze and 2a's Gold. When everything is done:
 
 ```bash
 gcloud config unset auth/impersonate_service_account

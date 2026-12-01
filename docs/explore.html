@@ -243,7 +243,7 @@ table.out th { font-size: 0.74rem; font-family: var(--font-mono); text-transform
 .note { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
 
 /* Roadmap */
-.road { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.road { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
 .mile { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 6px; align-content: start; }
 .mile .st { font-family: var(--font-mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: .06em; }
 .mile.done { border-top: 4px solid var(--ok); } .mile.done .st { color: var(--ok); }
@@ -470,7 +470,7 @@ details.oneprompt summary { cursor: pointer; font-weight: 500; color: var(--acce
           <span class="k">Mode 1 · AI at build time · data engineers</span>
           <h4>Pipeline as Prompt</h4>
           <p class="hook">The prompt <b>builds</b> a pipeline.</p>
-          <p class="sub">You describe the result. The agent plans, you approve, and it builds the pipeline: load SQL, dbt Bronze, Silver and Gold, tests, a schedule. From then on only the pipeline runs, every day, with no prompt.</p>
+          <p class="sub">You describe the result. The agent plans, you approve, and it builds the pipeline: load SQL, dbt Bronze, Silver and Gold, tests, and one command that runs it all. From then on only the pipeline runs, with no prompt: on command now, on a schedule later.</p>
         </div>
         <div class="def ask">
           <span class="k">Mode 2 · AI at run time · business users</span>
@@ -495,14 +495,14 @@ details.oneprompt summary { cursor: pointer; font-weight: 500; color: var(--acce
           <tr><td>Who prompts</td><td>A data engineer</td><td>A business user, such as HR</td></tr>
           <tr><td>The AI works at</td><td>Build time</td><td>Run time</td></tr>
           <tr><td>You give</td><td>A requirement, over a few prompts</td><td>The same requirement, as one prompt</td></tr>
-          <tr><td>You get</td><td>A pipeline: load SQL, dbt models, tests, a schedule, all in git</td><td>Only the result: the Gold table</td></tr>
+          <tr><td>You get</td><td>A pipeline: load SQL, dbt models, tests and a run command, all in git</td><td>Only the result: the Gold table</td></tr>
           <tr><td>Layers</td><td>Bronze, Silver, Gold</td><td>Sources straight to Gold</td></tr>
           <tr><td>Transformation runs in</td><td>BigQuery, as pipeline code</td><td>The coding agent itself; no infra</td></tr>
-          <tr><td>Runs each day</td><td>The pipeline, on its own</td><td>The agent, when you prompt</td></tr>
+          <tr><td>How it runs</td><td>The saved pipeline, by one command (<code>bash pipeline/run.sh</code>); a schedule can call it later</td><td>The agent, each time you prompt</td></tr>
           <tr><td>Your role</td><td>Approve the plan and design; check the tests</td><td>Approve the rules and the method; check the table</td></tr>
           <tr><td>Repeatable</td><td>Exactly: same code, same result</td><td>To be measured: the agent may write different SQL next time</td></tr>
           <tr><td>Time to first answer</td><td>Hours to days</td><td>Minutes</td></tr>
-          <tr><td>In this project</td><td>POC 1 (Bronze) and POC 2a (dbt Silver and Gold)</td><td>POC 2b: HR’s one prompt, Bronze to <code>gold_hr.attendance_compliance_by_prompt</code> (<a href="07-prompt-as-pipeline.html">the prompt</a>)</td></tr>
+          <tr><td>In this project</td><td><b>Now:</b> POC 1 (Bronze) and POC 2a (dbt Silver and Gold, run on command)</td><td><b>Later:</b> POC 2b, HR’s one prompt, Bronze to <code>gold_hr.attendance_compliance_by_prompt</code> (<a href="07-prompt-as-pipeline.html">the prompt</a>)</td></tr>
         </tbody>
       </table></div>
 
@@ -512,9 +512,9 @@ details.oneprompt summary { cursor: pointer; font-weight: 500; color: var(--acce
 
       <p class="mode-h">How the POCs use them</p>
       <div class="cycle">
-        <div class="build"><b>POC 1 + 2a · Pipeline as Prompt</b>Sources → Bronze → Silver → Gold, built as pipelines that can be re-run and scheduled later.</div><i>+</i>
-        <div class="ask"><b>POC 2b · Prompt as Pipeline</b>Bronze → Gold in one HR prompt. No Silver, no code: DAK's skills and connectors do the work, each time.</div><i>→</i>
-        <div><b>Compare 2a and 2b</b>Against the same answer key: time, who was needed, correctness and repeatability.</div>
+        <div class="build"><b>Now · POC 1 + 2a · Pipeline as Prompt</b>Sources → Bronze → Silver → Gold, built once from prompts, then refreshed by one command. No schedule yet.</div><i>→</i>
+        <div class="ask"><b>Later · POC 2b · Prompt as Pipeline</b>Bronze → Gold in one HR prompt, once 2a is signed off. No Silver, no code: DAK's skills and connectors do the work, each time.</div><i>→</i>
+        <div><b>2a is the benchmark</b>2b is scored against 2a and the same answer key: time, who was needed, correctness and repeatability.</div>
       </div>
       <p class="note" style="margin-top:10px">Rule of thumb: needed every day, audited, at scale? Build the pipeline. Need the answer table now, or testing an idea first? Let the prompt be the pipeline.</p>
     </div>
@@ -779,8 +779,9 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
     <div class="road">
       <div class="mile done"><span class="st">✓ Done · 29 Nov 2026</span><h3>Source systems live</h3><p class="sub">The three "islands" built in our sandbox project, with a least-privilege identity for the agent.</p></div>
       <div class="mile now"><span class="st">Designed · runs next</span><h3>POC 1 · Consolidate</h3><p class="sub">Copy all three sources, untouched, into one place in BigQuery. Incremental, and safe to re-run. <a href="#poc1">See how it works</a>.</p></div>
-      <div class="mile todo"><span class="st">To do · coming soon</span><h3>POC 2 · Transform, both ways</h3><p class="sub">2a: a dbt pipeline, Bronze → Silver → Gold, reusable later. 2b: the same Gold from one HR prompt, with no Silver and no code. Compared with each other and the answer key.</p></div>
-      <div class="mile later"><span class="st">Later</span><h3>Production</h3><p class="sub">Scheduling, change data capture, infrastructure as code, CI/CD.</p></div>
+      <div class="mile todo"><span class="st">To do · coming soon</span><h3>POC 2a · Transform as a pipeline</h3><p class="sub">Pipeline as Prompt: a dbt pipeline, Bronze → Silver → Gold, then one command, <code>bash pipeline/run.sh</code>, refreshes it all. No schedule. Checked against the answer key.</p></div>
+      <div class="mile later"><span class="st">Later · after 2a sign-off</span><h3>POC 2b · Transform from one prompt</h3><p class="sub">Prompt as Pipeline: the same Gold from one HR prompt, with no Silver and no code. Scored against 2a and the answer key.</p></div>
+      <div class="mile later"><span class="st">Later</span><h3>Production</h3><p class="sub">Scheduling the same command, change data capture, infrastructure as code, CI/CD.</p></div>
     </div>
 
     <div class="docs">
@@ -906,14 +907,14 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
   var modes = {
     pap: {
       prompt: "Consolidate the HR database, the daily badge files and the policy PDF into BigQuery. Load only what's new each time, never duplicate, and keep all the code in the repo.",
-      flow: ["Prompts", "Agent profiles", "Plan", "You approve", "Builds the pipeline", "Pipeline runs daily"],
-      leaves: [["Left behind", "Bronze, Silver, Gold; load SQL, dbt models and a schedule in git"], ["Best for", "Data needed every day, audited, at scale"]],
+      flow: ["Prompts", "Agent profiles", "Plan", "You approve", "Builds the pipeline", "One command runs it"],
+      leaves: [["Left behind", "Bronze, Silver, Gold; load SQL, dbt models and a run command in git"], ["Best for", "Data needed every day, audited, at scale"]],
       side: '<h3 style="font-size:1.05rem">Pipeline as Prompt: AI at build time</h3>' +
         '<p class="sub">The prompt is the <b>specification</b>. DAK\'s skills give the agent Google\'s best practice for the build; its connectors let it create the resources and run the SQL. Once built, the pipeline runs without the agent.</p>' +
         '<b style="font-size:.9rem">In our HR case</b><ul class="eg">' +
         '<li>Copy the three sources into <code>bronze_hr</code>, incrementally (POC 1)</li>' +
-        '<li>Build Silver and Gold as a reusable dbt pipeline (POC 2a)</li>' +
-        '<li>Schedule the loads to run at 06:00 IST every day (later)</li></ul>' +
+        '<li>Build Silver and Gold as a dbt pipeline (POC 2a)</li>' +
+        '<li>Refresh everything on command with <code>bash pipeline/run.sh</code>; schedule it later</li></ul>' +
         '<div class="watch"><b>Watch out:</b> the agent\'s plan is only as good as the requirement. Be specific about keys, re-runs and what must not change, and review before approving.</div>'
     },
     pap2: {
@@ -923,7 +924,7 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
       side: '<h3 style="font-size:1.05rem">Prompt as Pipeline: AI at run time</h3>' +
         '<p class="sub">The prompt <b>is</b> the pipeline, and a business user writes it. DAK\'s <b>skills</b> bring the data engineering know-how; its <b>connectors</b> (Cloud SQL, Cloud Storage, BigQuery) read and write. No connections, external tables, Bronze, Silver, dbt or schedule.</p>' +
         '<b style="font-size:.9rem">In our HR case</b><ul class="eg">' +
-        '<li>POC 2b: an HR lead\'s plain-language prompt, from Bronze to the Gold table (<a href="07-prompt-as-pipeline.html">the full prompt</a>)</li>' +
+        '<li>POC 2b, later: an HR lead\'s plain-language prompt, from Bronze to the Gold table (<a href="07-prompt-as-pipeline.html">the full prompt</a>)</li>' +
         '<li>Compared with the dbt-built Gold from POC 2a and the answer key</li>' +
         '<li>Run again in a fresh session to test repeatability</li></ul>' +
         '<div class="watch"><b>Watch out:</b> every run is new agent work. The method can differ from run to run, there are no Bronze or Silver layers to trace back through, and it only suits data small enough for the agent to handle. Approve the rules each time, and check the result.</div>'

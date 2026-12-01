@@ -324,7 +324,7 @@ ol.does { margin: 6px 0 0; padding-left: 22px; font-size: 18px; display: grid; g
         <p class="hook">The prompt <b>builds</b> a pipeline.</p>
         <p><b>Prompt once.</b> The agent builds the load SQL and dbt models, you approve. From then on <b>only the pipeline runs</b>, every day, with no prompt.</p>
         <div class="bubble"><b>Data engineer</b>Consolidate the HR sources into BigQuery. Only new data each time, never duplicates.</div>
-        <ul><li>Leaves behind: Bronze, Silver, Gold, code in git, a schedule</li><li>Best for: data needed every day, audited, at scale</li></ul>
+        <ul><li>Leaves behind: Bronze, Silver, Gold, code in git; run by one command, or a schedule later</li><li>Best for: data needed every day, audited, at scale</li></ul>
       </div>
       <div class="box you mode"><span class="k">Mode 2 · AI at run time · for business users</span><h3>Prompt as Pipeline</h3>
         <p class="hook">The prompt <b>is</b> the pipeline.</p>
@@ -339,19 +339,19 @@ ol.does { margin: 6px 0 0; padding-left: 22px; font-size: 18px; display: grid; g
 <!-- 5 -->
 <section class="slide" data-title="How the POCs use the two modes">
   <span class="kick">01 · Two ways to use it</span>
-  <h2>POC 2 is done both ways</h2>
+  <h2>POC 2: the pipeline now, the prompt later</h2>
   <div class="body">
     <div class="routes">
       <div class="box"><span class="k">Sources</span><h3>3 systems</h3><p>HR database, badge files, policy PDF</p></div>
       <div class="rlanes">
-        <div class="lane agent"><span class="tag agent">POC 1 + POC 2a · Pipeline as Prompt · data engineer</span>
+        <div class="lane agent"><span class="tag agent">Now · POC 1 + POC 2a · Pipeline as Prompt · data engineer</span>
           <div class="chain"><span>Prompts build it</span><i>→</i><span class="cb">Bronze</span><i>→</i><span class="cs">Silver</span><i>→</i><span class="cg">Gold</span></div>
-          <p>Built once from prompts · a pipeline that can be re-run and scheduled later</p></div>
-        <div class="lane you"><span class="tag you">POC 2b · Prompt as Pipeline · business user</span>
+          <p>Built once from prompts · then one command refreshes it: <code>bash pipeline/run.sh</code> · no schedule</p></div>
+        <div class="lane you"><span class="tag you">Later · POC 2b · Prompt as Pipeline · business user</span>
           <div class="chain"><span>HR’s one prompt</span><i>→</i><span class="cb">Bronze</span><i>→</i><span>DAK skills + connectors</span><i>→</i><span class="cg">Gold</span></div>
-          <p>No Silver, no code, no infra · run the prompt again to refresh</p></div>
+          <p>No Silver, no code, no infra · starts once 2a is signed off</p></div>
       </div>
-      <div class="box gold"><span class="k">Compare 2a and 2b</span><h3>Same answer key</h3><p>Time, who was needed, correctness, repeatability</p></div>
+      <div class="box gold"><span class="k">2a is the benchmark</span><h3>Same answer key</h3><p>2b is scored against 2a: time, who was needed, correctness, repeatability</p></div>
     </div>
     <p class="rule"><b>Rule of thumb:</b> needed every day, audited, at scale? Build the pipeline. Need the answer table now, or testing an idea? Let the prompt be the pipeline.</p>
   </div>
@@ -359,7 +359,7 @@ ol.does { margin: 6px 0 0; padding-left: 22px; font-size: 18px; display: grid; g
 
 <!-- 5b -->
 <section class="slide" data-title="Prompt as Pipeline: the one prompt">
-  <span class="kick">POC 2b · Prompt as Pipeline</span>
+  <span class="kick">Later · POC 2b · Prompt as Pipeline</span>
   <h2>One business prompt, Bronze to Gold</h2>
   <div class="body">
     <div class="grid2" style="grid-template-columns:1.25fr 1fr;align-items:stretch">
@@ -477,15 +477,15 @@ department   D04 · Sales</div></div>
         <span class="arrow">→</span>
         <div class="box bronze"><span class="k">Bronze</span><h3>Exact copy</h3><p>Everything in BigQuery, untouched</p></div>
         <span class="arrow">→</span>
-        <div class="box silver"><span class="k">2a · Silver</span><h3>Clean, matched</h3><p>dbt pipeline; or 2b skips it, from one HR prompt</p></div>
+        <div class="box silver"><span class="k">2a · Silver</span><h3>Clean, matched</h3><p>dbt pipeline, run on command; later, 2b skips it</p></div>
         <span class="arrow">→</span>
         <div class="box gold"><span class="k">Gold</span><h3>The answer</h3><p>Compliant or not, and why</p></div>
         <span class="arrow">→</span>
         <div class="box acc"><span class="k">Use</span><h3>HR + Copilot</h3><p>Monthly report and live questions</p></div>
       </div>
-      <div class="brackets"><span class="b1">POC 1 · Pipeline as Prompt</span><span class="b2">POC 2 · 2a Pipeline as Prompt · 2b Prompt as Pipeline</span></div>
+      <div class="brackets"><span class="b1">POC 1 · Pipeline as Prompt</span><span class="b2">POC 2 · 2a Pipeline as Prompt now · 2b Prompt as Pipeline later</span></div>
     </div>
-    <p class="foot">POC 2a builds Silver and Gold as a reusable dbt pipeline. POC 2b gets the same Gold from one HR prompt, with no Silver and no code.</p>
+    <p class="foot">POC 2a builds Silver and Gold as a dbt pipeline, and one command, <code>bash pipeline/run.sh</code>, refreshes Bronze to Gold. Later, POC 2b gets the same Gold from one HR prompt, with no Silver and no code.</p>
   </div>
 </section>
 
@@ -588,9 +588,9 @@ department   D04 · Sales</div></div>
     <div class="road">
       <div class="ms done"><div class="dot">✓</div><span class="st">Done · 29 Nov 2026</span><h3>Sources live</h3><p>Cloud SQL, the landing bucket and a least-privilege identity for the agent</p></div>
       <div class="ms now"><div class="dot">●</div><span class="st">Next</span><h3>POC 1 · Bronze</h3><p>Designed. Runs next.</p></div>
-      <div class="ms"><div class="dot">○</div><span class="st">To do</span><h3>POC 2a · dbt pipeline</h3><p>Pipeline as Prompt: Silver and Gold, reusable later</p></div>
-      <div class="ms"><div class="dot">○</div><span class="st">To do</span><h3>POC 2b · HR prompt</h3><p>Prompt as Pipeline: Bronze to Gold; compared with 2a</p></div>
-      <div class="ms"><div class="dot">○</div><span class="st">Later</span><h3>Production</h3><p>Scheduling, change data capture, Terraform, CI/CD</p></div>
+      <div class="ms"><div class="dot">○</div><span class="st">To do</span><h3>POC 2a · dbt pipeline</h3><p>Pipeline as Prompt: Silver and Gold, run on command</p></div>
+      <div class="ms"><div class="dot">○</div><span class="st">Later</span><h3>POC 2b · HR prompt</h3><p>Prompt as Pipeline: after 2a is signed off; scored against it</p></div>
+      <div class="ms"><div class="dot">○</div><span class="st">Later</span><h3>Production</h3><p>Scheduling the command, change data capture, Terraform, CI/CD</p></div>
     </div>
   </div>
 </section>
@@ -605,8 +605,8 @@ department   D04 · Sales</div></div>
       <a href="story.html"><b>The full story</b><span>Everything on one text page</span></a>
       <a href="06-poc1-prompts.html"><b>POC 1 prompts</b><span>The exact prompts, and what to check after each</span></a>
       <a href="03-poc-plan.html"><b>POC plan</b><span>Both POCs, step by step</span></a>
-      <a href="01-data-agent-kit.html"><b>Data Agent Kit</b><span>Cost, setup, strengths and limits</span></a>
-      <a href="07-prompt-as-pipeline.html"><b>POC 2b · Prompt as Pipeline</b><span>The HR prompt from Bronze to a Gold table</span></a>
+      <a href="08-implementation-plan.html"><b>Implementation plan</b><span>Phases, owners, the run command and checks</span></a>
+      <a href="07-prompt-as-pipeline.html"><b>POC 2b · Prompt as Pipeline</b><span>Later: the HR prompt from Bronze to a Gold table</span></a>
     </div>
   </div>
 </section>

@@ -10,8 +10,9 @@ nav_order: 4
 | | |
 |---|---|
 | **POC 1: Consolidation** | Three different kinds of source → copied into **one place** (BigQuery Bronze) · *Pipeline as Prompt* |
-| **POC 2a: Transformation as a pipeline** | Bronze → Silver → **Gold** with dbt, tested and documented, reusable later · *Pipeline as Prompt* |
-| **POC 2b: Transformation as a prompt** | Bronze → **Gold** from one HR prompt; no Silver, no code, no infrastructure · *Prompt as Pipeline* |
+| **POC 2a: Transformation as a pipeline (now)** | Bronze → Silver → **Gold** with dbt, tested and documented, then **run on command** with one script · *Pipeline as Prompt* |
+| **POC 2b: Transformation as a prompt (later)** | Bronze → **Gold** from one HR prompt; no Silver, no code, no infrastructure · *Prompt as Pipeline* |
+| **Order of work** | [Implementation Plan](08-implementation-plan.md) |
 | **Tooling** | A coding agent (Claude Code or Antigravity) with the **Data Agent Kit** plugin. Every step is a prompt; no hand-written code. |
 | **Data** | **Synthetic only.** No real personal data. |
 | **Budget** | **Under $5** in GCP usage if you tear down on the same day |
@@ -45,7 +46,7 @@ nav_order: 4
 | Warehouse (Bronze, Silver, Gold) | **BigQuery** | Free tier: 1 TiB of queries and 10 GiB of storage a month | **$0** at this size |
 | PDF extraction | **BigQuery AI with Gemini** over an object table | Stays in SQL, no extra service | Cents for a few pages |
 | Transform | **dbt Core**, run by the agent | Free, works on every warehouse | $0 |
-| Orchestration | **None for the POC** (run on demand) | Composer is always on and costs hundreds a month | $0 |
+| Orchestration | **None for the POC:** run on command with `pipeline/run.sh` | Composer is always on and costs hundreds a month; a scheduler can call the same script later | $0 |
 
 **Left out on purpose:** Bigtable (bills per node-hour), Composer (always on), Datastream (continuous CDC). They're named under "Next stage" at the end.
 
@@ -76,7 +77,7 @@ nav_order: 4
 
 Silver also has `int_attendance_events` (badge events matched to employees) and `quarantine_badge_events` (unknown badges, kept rather than dropped). The fact table holds no policy rules: only `attendance_compliance` applies them, so a policy change never rebuilds the facts. **Interactive version of this flow:** [poc-flow.html](poc-flow.html).
 
-**POC 2b skips Silver:** an HR lead's one prompt reads `bronze_hr` through the BigQuery connector and writes `gold_hr.attendance_compliance_by_prompt` directly, with no dbt and nothing else created. It is then compared with POC 2a's `gold_hr.attendance_compliance`.
+**POC 2b (later) skips Silver:** an HR lead's one prompt reads `bronze_hr` through the BigQuery connector and writes `gold_hr.attendance_compliance_by_prompt` directly, with no dbt and nothing else created. It is then compared with POC 2a's `gold_hr.attendance_compliance`.
 
 ---
 
@@ -94,8 +95,9 @@ Silver also has `int_attendance_events` (badge events matched to employees) and 
 | 7 | Gold (dimensional model) | Step 2a.3 | Agent with dbt |
 | 8 | Quality tests | Step 2a.4 | Agent with dbt |
 | 10 | Docs, lineage, PII tagging | Step 2a.5 | Agent |
-| 6–7 | Bronze straight to Gold, from one business prompt | Step 2b.1 | **HR lead** prompts; DAK skills and connectors do the work |
-| 9 | Orchestrate, CI/CD | *Next stage* | — |
+| 9 | Run on command (one script, no schedule) | Step 2a.6 | Agent writes it; you prove it |
+| 6–7 | Bronze straight to Gold, from one business prompt | Step 2b.1 (*later*) | **HR lead** prompts; DAK skills and connectors do the work |
+| 9 | Schedule, CI/CD | *Next stage* | — |
 
 ---
 
@@ -231,16 +233,18 @@ rows arrived. Write docs/reconciliation.md with the results.
 
 ## POC 2: Transformation, done both ways
 
-POC 2 turns Bronze into HR's answer twice, once in each mode, so the two can be compared on the same job:
-- **POC 2a (Pipeline as Prompt)** comes first. A data engineer's prompts build a dbt pipeline for Silver and Gold. It is kept in `pipeline/dbt/hr_attendance/` and can be re-run or scheduled later.
-- **POC 2b (Prompt as Pipeline)** follows. An HR lead's one prompt goes from Bronze straight to a Gold table. There is no Silver, no code and no infrastructure; its prompt and run records live in `prompt-as-pipeline/`.
+POC 2 turns Bronze into HR's answer in both modes, one after the other, so the two can be compared on the same job:
+- **POC 2a (Pipeline as Prompt), now.** A data engineer's prompts build a dbt pipeline for Silver and Gold, kept in `pipeline/dbt/hr_attendance/`. Then one command, `bash pipeline/run.sh`, refreshes Bronze, Silver and Gold whenever it's run. There is no schedule; a scheduler can call the same command later.
+- **POC 2b (Prompt as Pipeline), later,** once 2a is signed off. An HR lead's one prompt goes from Bronze straight to a Gold table. There is no Silver, no code and no infrastructure; its prompt and run records are ready in `prompt-as-pipeline/`.
 
-## POC 2a: Silver and Gold as a pipeline (Pipeline as Prompt, target 2–3 hours)
+The order of work, with who does what, is in the [Implementation Plan](08-implementation-plan.md).
+
+## POC 2a: Silver and Gold as a pipeline, run on command (Pipeline as Prompt, target 3–4 hours)
 
 ### 2a.1 Set up the dbt project
 ```text
-Create a dbt project "hr_attendance" for BigQuery (service account auth, location
-asia-south1). Folders: models/staging (→ silver_hr), models/marts (→ gold_hr), seeds,
+Create a dbt project "hr_attendance" in pipeline/dbt/ for BigQuery (OAuth that
+impersonates the dak-pipeline service account, no key file; location asia-south1). Folders: models/staging (→ silver_hr), models/marts (→ gold_hr), seeds,
 tests. Declare bronze_hr tables in sources.yml with freshness checks on _loaded_at.
 Follow the dbt-bigquery skill's conventions.
 ```
@@ -297,7 +301,21 @@ Generate dbt docs with descriptions for every model and column. Tag PII columns
 bronze source to gold_hr.attendance_compliance.
 ```
 
-### 2a.6 Answer the business question
+### 2a.6 Run on command
+```text
+Make the whole pipeline runnable on command, with no prompt and no schedule. Write
+pipeline/run.sh (bash, stop at the first error) that, as the dak-pipeline service account,
+runs the Bronze loads in pipeline/ingest/ (departments, employees, badge events, policy
+documents), then dbt source freshness, then dbt build. Print the rows each Bronze table
+gained, the dbt result and the compliant / non-compliant counts, and append them as one
+line to records/pipeline-runs.md. Use only code already in pipeline/. Show me the script
+before running it.
+```
+Then prove it: run it twice (the second run adds nothing and Gold is unchanged), drop the Silver and Gold tables, and run it again (Gold comes back row for row the same). Details: [Implementation Plan, phase 3](08-implementation-plan.md#6-phase-3-run-on-command).
+
+> **Why a command and not a schedule:** the AI's work ends when the pipeline is built. From here on, a person or later a scheduler runs saved code, and the result is the same every time.
+
+### 2a.7 Answer the business question
 ```text
 Using only gold_hr, answer: which employees were not compliant last month, by department,
 and why? Give a short summary a HR lead could read.
@@ -306,13 +324,16 @@ and why? Give a short summary a HR lead could read.
 ### POC 2a is done when
 
 - [ ] `dbt build` passes with no failures
+- [ ] `bash pipeline/run.sh` refreshes Bronze, Silver and Gold in one go; a second run changes nothing; a rebuild gives the same Gold
 - [ ] `gold_hr.attendance_compliance` uses data from **all three sources** (Cloud SQL, files, PDF rules)
 - [ ] Every injected data-quality issue is handled: deduped, normalised or quarantined, with nothing silently lost
 - [ ] Policy thresholds come from the human-approved seed, not hard-coded
 - [ ] Docs, lineage and PII tags are in place
 - [ ] The business question is answered from Gold
 
-## POC 2b: Gold from one business prompt (Prompt as Pipeline, target under 1 hour)
+## POC 2b, later: Gold from one business prompt (Prompt as Pipeline, target under 1 hour)
+
+> **Later:** starts after POC 2a is signed off, because 2b is scored against 2a's Gold table. The entry checklist is in the [Implementation Plan](08-implementation-plan.md#9-later-poc-2b-prompt-as-pipeline).
 
 An HR lead, not a data engineer, asks for the answer in plain words. The agent figures out the steps and runs them with **no Silver, no pipeline and no infrastructure**: DAK's skills supply the data engineering know-how, and the BigQuery connector reads Bronze and writes only the Gold table. Full instructions and checks: [POC 2b · Prompt as Pipeline](07-prompt-as-pipeline.md).
 
@@ -333,7 +354,9 @@ Same prompt, fresh session. Compare the two tables: any difference is evidence a
 
 ---
 
-## 5. Teardown (same day)
+## 5. Teardown (after POC 2b)
+
+Until POC 2b has run, **pause instead**: stop Cloud SQL with `gcloud sql instances patch hr-ops --activation-policy=NEVER`. BigQuery and Cloud Storage at this size cost cents a month, and 2b needs Bronze and 2a's Gold. When everything is done:
 
 ```text
 Tear down the POC: delete the Cloud SQL instance, the BigQuery connection, the datasets
@@ -360,8 +383,10 @@ Fill in one row per step. **This log is the result of the POC.**
 | 2a.1–2a.3 dbt Silver and Gold | | | | | | |
 | 2a.4 Tests | | | | | | |
 | 2a.5 Docs and PII | | | | | | |
-| 2b.1 HR prompt, Bronze → Gold | | | | | | |
-| 2b.2 Second run (repeatability) | | | | | | |
+| 2a.6 Run on command | | | | | | |
+| 2a.7 Answer | | | | | | |
+| 2b.1 HR prompt, Bronze → Gold (later) | | | | | | |
+| 2b.2 Second run, repeatability (later) | | | | | | |
 | **Total** | | | | | | |
 
 **Compare it with the traditional estimate.** For the same scope done by hand, a typical engineer estimate is about 3–5 days. The POC target is **under one day**.
@@ -374,10 +399,10 @@ Fill in one row per step. **This log is the result of the POC.**
 |---|---|
 | Data Agent Kit can consolidate structured, semi-structured and unstructured sources into one governed place | **Continuous CDC** (Datastream) instead of watermark loads |
 | Medallion layers with standard practice: immutable Bronze, audit columns, idempotent and incremental loads | **Infrastructure as code** (Terraform) and dev/test/prod separation |
-| dbt Silver and Gold with tests, docs, lineage and PII controls, kept as a reusable pipeline (POC 2a) | **CI/CD** (PR → tests → deploy) and **scheduling** (Composer or Cloud Run) |
+| dbt Silver and Gold with tests, docs, lineage and PII controls, refreshed end to end by one command (POC 2a) | **CI/CD** (PR → tests → deploy) and **scheduling** the same command (Cloud Scheduler with Cloud Run, or Composer) |
 | An AI-extracted policy, approved by a person, drives deterministic Gold logic | Monitoring and alerting in production |
 | Engineers decide and approve; the agent builds |
-| A business user gets a Gold table from one prompt, with no pipeline, and how close it comes to the dbt result (POC 2b) | Business users running prompts on production data, with access controls | Scale and performance on real volumes |
+| *Later:* a business user gets a Gold table from one prompt, with no pipeline, and how close it comes to the dbt result (POC 2b) | Business users running prompts on production data, with access controls | Scale and performance on real volumes |
 
 ---
 

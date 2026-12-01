@@ -5,20 +5,22 @@ nav_order: 8
 
 # POC 2b: Prompt as Pipeline, Bronze to Gold in One Business Prompt
 
-> **For:** a business user, here an HR lead, who needs a trusted answer table without waiting for data engineering. Also for the Pitcrew engineer who watches the run and checks the result. Runs after POC 1 (Bronze) and is compared with POC 2a (the dbt pipeline).
+> **For:** a business user, here an HR lead, who needs a trusted answer table without waiting for data engineering. Also for the Pitcrew engineer who watches the run and checks the result.
+
+> **Status: later.** POC 2 is delivered first as Pipeline as Prompt (POC 2a), run on command. POC 2b starts once 2a is signed off, because it is scored against 2a's Gold table. Everything it needs is ready: the prompt, the folders and the checks below. Entry checklist: [Implementation Plan](08-implementation-plan.md#9-later-poc-2b-prompt-as-pipeline).
 
 ## Where it fits
 
-POC 2 is done both ways, so the two modes can be compared on the same job:
+POC 2 is done in both modes, one after the other, so they can be compared on the same job:
 
-| | **POC 2a · Pipeline as Prompt** | **POC 2b · Prompt as Pipeline** (this page) |
+| | **POC 2a · Pipeline as Prompt** (now) | **POC 2b · Prompt as Pipeline** (this page, later) |
 |---|---|---|
 | Who prompts | A data engineer, over several prompts | A business user, in one prompt |
 | What it makes | A dbt pipeline: Silver, Gold, tests, docs, kept in `pipeline/dbt/` | Only the Gold table; no code |
 | Layers | Bronze → Silver → Gold | Bronze → Gold; no Silver |
 | Infrastructure | Datasets, seed, models | None, apart from the Gold table |
 | Who does the data engineering | The engineer, with the agent building | DAK's skills and connectors, at run time |
-| Refresh | `dbt build`, any time; schedulable | Run the prompt again |
+| Refresh | On command: `bash pipeline/run.sh`; schedulable later | Run the prompt again |
 | Output | `gold_hr.attendance_compliance` | `gold_hr.attendance_compliance_by_prompt` |
 | Kept in | `pipeline/dbt/hr_attendance/` | `prompt-as-pipeline/prompts/` and `runs/` |
 
@@ -73,3 +75,7 @@ Kept in `prompt-as-pipeline/prompts/attendance-compliance.md` in the POC reposit
 | What's left to maintain? | A dbt project | Nothing but a prompt |
 
 That side-by-side is the core evidence: how close a business user with DAK gets to what data engineering delivers, and where the pipeline is still needed.
+
+---
+
+*Previous: [POC 1 Prompts](06-poc1-prompts.md) · Next: [Implementation Plan](08-implementation-plan.md)*
