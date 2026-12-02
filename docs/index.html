@@ -376,7 +376,7 @@ ol.does { margin: 6px 0 0; padding-left: 22px; font-size: 18px; display: grid; g
       <div class="box svc"><div class="ic">SQL</div><h3>Cloud SQL</h3><p>The HR system's database (PostgreSQL)</p><span class="aws">≈ AWS RDS</span></div>
       <div class="box svc"><div class="ic">GCS</div><h3>Cloud Storage</h3><p>Where badge files and the policy PDF land</p><span class="aws">≈ AWS S3</span></div>
       <div class="box svc"><div class="ic">BQ</div><h3>BigQuery</h3><p>The warehouse: everything queried in one place</p><span class="aws">≈ AWS Redshift</span></div>
-      <div class="box svc"><div class="ic">AI</div><h3>Vertex AI Gemini</h3><p>Reads the PDF, called straight from SQL</p><span class="aws">≈ AWS Bedrock</span></div>
+      <div class="box svc"><div class="ic">AI</div><h3>Vertex AI Gemini</h3><p>Reads the PDF from SQL (blocked on the free trial: pypdf used)</p><span class="aws">≈ AWS Bedrock</span></div>
       <div class="box svc"><div class="ic">dbt</div><h3>dbt</h3><p>Turns raw data into clean, tested tables</p><span class="aws">same tool</span></div>
     </div>
     <p class="foot">All in project <code>eie-gcp</code>, region <code>asia-south1</code> (Mumbai). The full map of GCP data services is in the detailed view.</p>
@@ -479,7 +479,7 @@ department   D04 · Sales</div></div>
 
 <!-- 11 -->
 <section class="slide" data-title="POC 1: the Bronze layer">
-  <span class="kick">04 · POC 1 · Bronze</span>
+  <span class="kick">04 · POC 1 · Bronze · ✓ done 2 Dec 2026</span>
   <h2>Three sources, one dataset, untouched</h2>
   <div class="body">
     <div class="ba">
@@ -515,7 +515,7 @@ department   D04 · Sales</div></div>
       <tbody>
         <tr><td>HR database</td><td>Queries Cloud SQL directly: a <b>federated query</b><small>as the read-only user <code>bq_reader</code></small></td><td>Rows whose <code>updated_at</code> is newer than Bronze has<small>plus a guard on (key, updated_at)</small></td></tr>
         <tr><td>Badge files</td><td>An <b>external table</b> over the files<small>every field kept as text, plus the raw line</small></td><td>Files not loaded before<small>tracked by file path</small></td></tr>
-        <tr><td>Policy PDF</td><td>An <b>object table</b>, and <b>Gemini</b> called from SQL<small>extracts the full text</small></td><td>A version of the PDF not seen before<small>tracked by file hash</small></td></tr>
+        <tr><td>Policy PDF</td><td>An <b>object table</b>, and <b>Gemini</b> called from SQL<small>extracts the full text; on the free trial, where Gemini is blocked, pypdf reads the text layer</small></td><td>A version of the PDF not seen before<small>tracked by file hash</small></td></tr>
       </tbody>
     </table>
   </div>
@@ -564,7 +564,7 @@ department   D04 · Sales</div></div>
       <div class="box agent day zero"><span class="k">Run 3 · same data</span><h3>Run it again</h3><p class="chg">Nothing new at the source, so nothing new in Bronze.</p>
         <div class="counts"><div><b>+0</b><span>employees</span></div><div><b>+0</b><span>departments</span></div><div><b>+0</b><span>badge lines</span></div><div><b>+0</b><span>policy</span></div></div></div>
     </div>
-    <p class="foot">Illustrative counts from the test plan. Runs 2 and 3 are <code>./run.sh</code>, at the end of the build. Bronze keeps history: a transfer adds a new version of that employee's row.</p>
+    <p class="foot">Run 1, and a re-run adding 0, are POC 1's real result (2 Dec 2026). Run 2 is the day-by-day test, done in POC 2 with <code>./run.sh</code>. Bronze keeps history: a transfer adds a new version of that employee's row.</p>
   </div>
 </section>
 
@@ -616,8 +616,8 @@ department   D04 · Sales</div></div>
   <div class="body">
     <div class="road">
       <div class="ms done"><div class="dot">✓</div><span class="st">Done · 29 Nov 2026</span><h3>Sources live</h3><p>Cloud SQL, the landing bucket and a least-privilege identity for the agent</p></div>
-      <div class="ms now"><div class="dot">●</div><span class="st">Next</span><h3>POC 1 · Bronze</h3><p>Stage 1 of the build, from the one prompt</p></div>
-      <div class="ms"><div class="dot">○</div><span class="st">To do</span><h3>POC 2 · Silver and Gold</h3><p>Stage 2: dbt, tests and <code>./run.sh</code>; then day by day, no AI</p></div>
+      <div class="ms done"><div class="dot">✓</div><span class="st">Done · 2 Dec 2026</span><h3>POC 1 · Bronze</h3><p>All counts reconciled; a re-run adds 0</p></div>
+      <div class="ms now"><div class="dot">●</div><span class="st">Next</span><h3>POC 2 · Silver and Gold</h3><p>Stage 2: dbt, tests and <code>./run.sh</code>; then day by day, no AI</p></div>
       <div class="ms"><div class="dot">○</div><span class="st">Later</span><h3>Prompt as Pipeline</h3><p>One HR prompt, scored against the pipeline</p></div>
       <div class="ms"><div class="dot">○</div><span class="st">Later</span><h3>Production</h3><p>Scheduling <code>./run.sh</code>, change data capture, Terraform, CI/CD</p></div>
     </div>

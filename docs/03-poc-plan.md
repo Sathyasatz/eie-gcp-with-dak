@@ -43,7 +43,7 @@ The sample data is in `eie-gcp-poc/sample-data/`: a Cloud SQL schema and rows, 3
 | Relational source | **Cloud SQL for PostgreSQL**, smallest shared-core instance | A real operational database, like a client's | **About $0.30 a day**; stop it when you're not working |
 | File source | **Cloud Storage** (Standard, single region) | The landing zone used in almost every real project | Cents |
 | Warehouse (Bronze, Silver, Gold) | **BigQuery** | Free tier: 1 TiB of queries and 10 GiB of storage a month | **$0** at this size |
-| PDF extraction | **BigQuery AI with Gemini** over an object table | Stays in SQL, no extra service | Cents for a few pages |
+| PDF extraction | **BigQuery AI with Gemini** over an object table; **pypdf** on the runner while the billing account is a free trial | Stays in SQL, no extra service. Gemini is blocked on the free trial, so POC 1 read the PDF's text layer locally, behind a switch | Cents for a few pages; $0 with pypdf |
 | Transform | **dbt Core** | Free, the industry standard, works on every warehouse | $0 |
 | Orchestration | **One command, `./run.sh`; no scheduler yet** | Composer is always on and costs hundreds a month; a scheduler can call the same command later | $0 |
 
@@ -66,7 +66,7 @@ The sample data is in `eie-gcp-poc/sample-data/`: a Cloud SQL schema and rows, 3
  *.jsonl         │                                       badge__events         (human-approved seed)   │
                  │                                                                │                    │
  GCS policy/ ────┼─► object table + AI.GENERATE ─────────► bronze_hr.              ▼                    │
- *.pdf           │   (new versions only)                  policy__documents  gold_hr.dim_employee      │
+ *.pdf           │   (or pypdf; new versions only)        policy__documents  gold_hr.dim_employee      │
                  │                                                         gold_hr.fct_daily_attendance│
                  │   ops_hr: watermarks, file manifest,                    gold_hr.attendance_compliance│
                  │           pipeline_runs (run log)                                                  │
@@ -112,7 +112,7 @@ docs/       source_inventory.md, design.md, reconciliation.md, summary.md
 
 ## Step 0: Sandbox setup (once)
 
-Done on 29 Nov 2026: project `eie-gcp`, APIs, the `dak-pipeline` service account, Cloud SQL `hr-ops` with the sample data, and bucket `eie-gcp-raw`. The commands are in the [Setup Runbook](04-setup-runbook.md). Before the build, also install dbt: `pip install dbt-bigquery`.
+Done on 29 Nov 2026: project `eie-gcp`, APIs, the `dak-pipeline` service account, Cloud SQL `hr-ops` with the sample data, and bucket `eie-gcp-raw`. Done on 2 Dec 2026, during POC 1: the two BigQuery connections and their grants, created once by you (they need admin rights `dak-pipeline` doesn't have). The commands are in the [Setup Runbook](04-setup-runbook.md). Before POC 2, also install dbt: `pip install dbt-bigquery`.
 
 ---
 
@@ -120,16 +120,18 @@ Done on 29 Nov 2026: project `eie-gcp`, APIs, the `dak-pipeline` service account
 
 Open Claude Code in `eie-gcp-poc/` and paste [`poc/pipeline-as-prompt/PROMPT.md`](06-pipeline-as-prompt.md). The agent works through two stages and stops at four checkpoints. What to check at each is on the [Pipeline as Prompt](06-pipeline-as-prompt.md) page.
 
-### POC 1: Consolidation, sources → Bronze (target 2–3 hours)
+### POC 1: Consolidation, sources → Bronze (target 2–3 hours) · ✅ done 2 Dec 2026
 
 The agent checks the environment, profiles the sources, designs Bronze (**checkpoint 1**), then builds and runs the loads and reconciles them (**checkpoint 2**).
 
 **POC 1 is done when:**
-- [ ] All three sources are queryable in `bronze_hr`, unchanged, with audit columns
-- [ ] Row counts match the sources exactly
-- [ ] Re-running every load adds zero rows
-- [ ] The policy text has been extracted and checked by you
-- [ ] `docs/source_inventory.md`, `docs/design.md` and `docs/reconciliation.md` exist, and all load code is in `ingest/`
+- [x] All three sources are queryable in `bronze_hr`, unchanged, with audit columns
+- [x] Row counts match the sources exactly: 8 departments, 200 employees, 5,820 badge lines from 30 files, 1 policy PDF
+- [x] Re-running every load adds zero rows
+- [x] The policy text has been extracted and checked by you (with pypdf: Gemini is blocked on the free trial)
+- [x] `docs/source_inventory.md`, `docs/design.md` and `docs/reconciliation.md` exist, and all load code is in `ingest/`
+
+**Result:** 12 data-quality issues found in profiling; every reconciliation check matched; the final second run added 0 rows; about 12 MB of BigQuery processing, inside the free tier. The build is kept on the branch `poc1-reference`; `run_ingest.sh` runs the four loads and logs each step to `ops_hr.pipeline_runs`. Details: [Pipeline as Prompt](06-pipeline-as-prompt.md#poc-1-result-2-dec-2026).
 
 ### POC 2: Transformation, Bronze → Silver → Gold (target 3–4 hours)
 

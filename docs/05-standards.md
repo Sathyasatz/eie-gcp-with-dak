@@ -159,6 +159,7 @@ Big Bronze tables are **partitioned by `DATE(_loaded_at)`**.
 | PII is known and tagged | `first_name`, `last_name`, `email`: dbt tag `pii`, BigQuery policy tag where allowed |
 | Least privilege | The pipeline runs as `dak-pipeline` with only the roles it needs; the database is read through `bq_reader` (SELECT only) |
 | People act as the service account | Impersonation (`auth/impersonate_service_account`), never key files |
+| Connections and IAM grants are one-time setup | Created once by a person with admin rights; the pipeline identity only uses them |
 | No secrets in files or git | Passwords typed at prompts; `.gitignore` blocks key files and `.env` |
 | AI output is checked by a person | Extracted PDF text and the proposed policy rules are approved before use |
 

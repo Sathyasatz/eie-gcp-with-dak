@@ -13,7 +13,7 @@ How the EIE Pitcrew takes scattered HR data to a trusted business answer on Goog
 | **The data** | An HR database, daily badge files and a policy PDF (all synthetic) |
 | **The approach** | One prompt builds one complete pipeline, once (*Pipeline as Prompt*); the pipeline then runs day by day with no AI |
 | **Where it runs** | GCP project `eie-gcp`, region `asia-south1` (Mumbai) |
-| **Status** | Source systems live (29 Nov 2026). The build is next: POC 1, then POC 2. Prompt as Pipeline later. |
+| **Status** | POC 1 done (2 Dec 2026): all three sources in Bronze, counts reconciled, re-runs add nothing. POC 2 next. Prompt as Pipeline later. |
 
 ---
 
@@ -179,9 +179,11 @@ The goal: a fast, repeatable, traceable answer that HR can trust and the Decisio
 |---|---|---|
 | HR database | BigQuery reads Cloud SQL directly (a *federated query*) | Picks up only rows whose `updated_at` is newer than what Bronze already has |
 | Badge files | Every field kept as text, plus the original line | Loads only files not loaded before |
-| Policy PDF | Gemini, called from SQL, extracts the full text | Loads only a version of the PDF not seen before |
+| Policy PDF | Gemini, called from SQL, extracts the full text (on the free trial, where Gemini is blocked, pypdf reads the text layer instead) | Loads only a version of the PDF not seen before |
 
 **What it proves:** counts match the sources exactly, and **running any load twice adds nothing**.
+
+**Result (2 Dec 2026):** ✅ 8 departments, 200 employees, 5,820 badge lines from 30 files and 1 policy PDF, all matching the sources; the second run added 0 rows; 12 data-quality issues found in profiling; about 12 MB of BigQuery processing.
 
 ### POC 2: Transformation (Bronze → Silver → Gold)
 
@@ -231,8 +233,8 @@ Plan before changing anything. Dry-run every query and report its cost. Bronze i
 | Stage | Status |
 |---|---|
 | Source systems: Cloud SQL `hr-ops`, bucket `eie-gcp-raw`, `dak-pipeline` identity | ✅ Done, 29 Nov 2026 |
-| The build, POC 1: sources → Bronze | Next |
-| The build, POC 2: Bronze → Silver → Gold, and `./run.sh` | After POC 1 |
+| The build, POC 1: sources → Bronze | ✅ Done, 2 Dec 2026 |
+| The build, POC 2: Bronze → Silver → Gold, and `./run.sh` | Next |
 | Prompt as Pipeline: one HR prompt, scored against the pipeline | Later |
 | Next stage: scheduling `./run.sh`, change data capture, Terraform, CI/CD | Later |
 

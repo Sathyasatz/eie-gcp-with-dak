@@ -777,8 +777,8 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
     </div>
     <div class="road">
       <div class="mile done"><span class="st">✓ Done · 29 Nov 2026</span><h3>Source systems live</h3><p class="sub">The three "islands" built in our sandbox project, with a least-privilege identity for the agent.</p></div>
-      <div class="mile now"><span class="st">Next · stage 1 of the build</span><h3>POC 1 · Consolidate</h3><p class="sub">Copy all three sources, untouched, into one place in BigQuery. Incremental, and safe to re-run. <a href="#poc1">See how it works</a>.</p></div>
-      <div class="mile todo"><span class="st">To do · stage 2 of the build</span><h3>POC 2 · Transform</h3><p class="sub">dbt Bronze → Silver → Gold with tests, then <code>./run.sh</code>: the pipeline runs day by day with no AI. Checked against the answer key.</p></div>
+      <div class="mile done"><span class="st">✓ Done · 2 Dec 2026</span><h3>POC 1 · Consolidate</h3><p class="sub">All three sources in Bronze, untouched: 8 / 200 / 5,820 lines from 30 files / 1 PDF, all matching; a re-run adds 0. The PDF was read with pypdf (Gemini is blocked on the free trial). <a href="#poc1">See how it works</a>.</p></div>
+      <div class="mile now"><span class="st">Next · stage 2 of the build</span><h3>POC 2 · Transform</h3><p class="sub">dbt Bronze → Silver → Gold with tests, then <code>./run.sh</code>: the pipeline runs day by day with no AI. Checked against the answer key.</p></div>
       <div class="mile later"><span class="st">Later · after sign-off</span><h3>Prompt as Pipeline</h3><p class="sub">The same Gold from one HR prompt, with nothing built. Scored against the pipeline and the answer key.</p></div>
       <div class="mile later"><span class="st">Later</span><h3>Production</h3><p class="sub">Scheduling <code>./run.sh</code>, change data capture, infrastructure as code, CI/CD.</p></div>
     </div>
@@ -1031,7 +1031,7 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
       { n: "Knowledge Catalog", what: "Formerly Dataplex. Catalog, lineage and data quality: what you have, whether it's good. DAK uses it to discover assets.", aws: "Glue Catalog / DataZone" },
       { n: "Sensitive Data Protection", what: "Finds and masks personal data; policy tags restrict columns.", aws: "Macie" } ] },
     { name: "Serve & AI", k: "The dish on the table", svcs: [
-      { n: "Gemini (Vertex AI)", poc: 1, what: "Google's AI models, callable from BigQuery SQL.", aws: "Bedrock", use: "Reads the policy PDF and extracts its text in POC 1." },
+      { n: "Gemini (Vertex AI)", poc: 1, what: "Google's AI models, callable from BigQuery SQL.", aws: "Bedrock", use: "Reads the policy PDF in POC 1 once billing is paid; on the free trial it is blocked, so pypdf read the text layer instead." },
       { n: "BigQuery ML", what: "Train and run ML models with SQL.", aws: "Redshift ML" },
       { n: "Looker", what: "Dashboards and BI (Looker Studio is the free version).", aws: "QuickSight" },
       { n: "Notebooks", what: "Explore data interactively. The tasting spoon.", aws: "SageMaker notebooks" } ] }
@@ -1196,7 +1196,7 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
              ["content_text", "STRING", "HR-POL-007 … 2.1 … 2.3 … (both pages, in full)"], ["extracted_by", "STRING", "the Gemini model used", 1],
              ["_source", "STRING", "gcs:policy", 1], ["_loaded_at", "TIMESTAMP", AUD, 1], ["_batch_id", "STRING", BATCH, 1]],
       newc: "A version is new if its (<code>uri</code>, <code>content_hash</code>) pair isn't in Bronze yet. If HR uploads v4, a second row appears and v3 stays.",
-      why: "BigQuery can't read a PDF by itself, so Gemini turns it into text inside SQL, with no extra service. AI can paraphrase, so a person compares the text with the PDF before it's trusted.",
+      why: "BigQuery can't read a PDF by itself, so Gemini turns it into text inside SQL, with no extra service. AI can paraphrase, so a person compares the text with the PDF before it's trusted. In the actual POC 1 run, Gemini was blocked on the free-trial billing account, so the PDF's text layer was read with pypdf into the same table, behind a config switch.",
       sql: "INSERT INTO bronze_hr.policy__documents\nSELECT uri, md5_hash AS content_hash, size AS size_bytes,\n       ml_generate_text_llm_result AS content_text,\n       'gemini' AS extracted_by, 'gcs:policy' AS _source,\n       CURRENT_TIMESTAMP() AS _loaded_at, @batch_id AS _batch_id\nFROM ML.GENERATE_TEXT(\n  MODEL bronze_hr.gemini,\n  (SELECT * FROM bronze_hr.ext_policy_files f\n   WHERE NOT EXISTS (SELECT 1 FROM bronze_hr.policy__documents d\n                     WHERE d.uri = f.uri AND d.content_hash = f.md5_hash)),\n  STRUCT('Return the full text of this document. Keep every section number.' AS prompt,\n         TRUE AS flatten_json_output));"
     }
   };

@@ -24,9 +24,9 @@ nav_order: 9
 
 | Phase | What | Who | Time | Status |
 |---|---|---|---|---|
-| 0 | Ready the tools and the project | You | 30 min | Sources live since 29 Nov 2026; check the rest |
-| 1 | **POC 1:** paste the prompt; the agent profiles, designs (checkpoint 1), and builds and reconciles Bronze (checkpoint 2) | Agent builds; you approve | 2–3 h | Next |
-| 2 | **POC 2:** the agent proposes the rules (checkpoint 3), builds dbt Silver and Gold, writes `run.sh` and proves the day-by-day run (checkpoint 4) | Agent builds; you and HR approve | 3–4 h | After phase 1 |
+| 0 | Ready the tools and the project | You | 30 min | ✅ Done |
+| 1 | **POC 1:** paste the prompt; the agent profiles, designs (checkpoint 1), and builds and reconciles Bronze (checkpoint 2) | Agent builds; you approve | 2–3 h | ✅ Done 2 Dec 2026 (branch `poc1-reference`) |
+| 2 | **POC 2:** the agent proposes the rules (checkpoint 3), builds dbt Silver and Gold, writes `run.sh` and proves the day-by-day run (checkpoint 4) | Agent builds; you and HR approve | 3–4 h | **Next** |
 | 3 | **Score and report:** compare Gold with the answer key; complete the evidence log | You | 1 h | After phase 2 |
 | 4 | **Operate:** run `./run.sh` whenever the data is needed | Anyone | Minutes | From then on |
 | Later | **Prompt as Pipeline:** the HR prompt, run twice | HR lead; you watch | Half a day | After sign-off |
@@ -47,6 +47,14 @@ Already done (29 Nov 2026): Cloud SQL `hr-ops` with 8 departments and 200 employ
 - [ ] The answer key is at `../eie-gcp-answer-key/`, outside the project
 - [ ] The $10 budget alert exists
 - [ ] `poc/pipeline-as-prompt/` contains only `PROMPT.md`
+
+---
+
+## POC 1 result (2 Dec 2026)
+
+All reconciliation checks matched (8 / 200 / 5,820 lines from 30 files / 1 PDF), and the final second run added 0 rows. Gemini was blocked on the free trial, so the PDF was read with pypdf. The build is kept on the branch `poc1-reference`; `main` keeps only the prompt. Details: [Pipeline as Prompt](06-pipeline-as-prompt.md#poc-1-result-2-dec-2026).
+
+**Before POC 2:** decide whether to continue from the reference build (check out the branch, so Bronze's code is in place) or run the whole prompt again from a clean `main`. The POC 2 day-by-day test needs `run.sh` to call the POC 1 loads.
 
 ---
 
@@ -116,7 +124,7 @@ cd eie-gcp-poc/poc/pipeline-as-prompt
 | Risk | Fallback | Record it in |
 |---|---|---|
 | A DAK skill or connector doesn't cover a step | The agent uses `gcloud`, `bq` or `dbt` directly | Evidence log |
-| Gemini can't extract the PDF text | Document AI (`ML.PROCESS_DOCUMENT`), with your approval | Evidence log |
+| Gemini can't extract the PDF text | **Happened in POC 1:** Gemini is blocked on the free-trial billing account. Fallback in use: pypdf reads the text layer locally (`POLICY_EXTRACTOR=pypdf`); a scanned PDF would need Gemini or Document AI on a paid account | Evidence log |
 | The agent cleans data in Bronze, or hard-codes a threshold | Stop it (see the nudges on [Pipeline as Prompt](06-pipeline-as-prompt.md)) | Interventions |
 | It runs SQL in the console but doesn't save it | Ask for it to be saved and called from `run.sh` | Interventions |
 | dbt can't authenticate | Re-run `gcloud auth application-default login --impersonate-service-account=…`; no key files | Evidence log |

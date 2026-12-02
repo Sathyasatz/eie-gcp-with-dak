@@ -11,7 +11,7 @@ nav_order: 5
 |---|---|---|
 | **A** | Local tools, sign-in, project, billing, budget, Data Agent Kit | **You, by hand, once** |
 | **B** | APIs, service account, bucket, Cloud SQL, loading the sample data (POC steps 0 and 1.2) | Agent from your prompts; you approve |
-| **C** | BigQuery datasets and connections (built in POC 1) | The agent, from the build prompt; you approve |
+| **C** | BigQuery datasets and connections (POC 1) | Connections and grants: **you, once** (admin rights). Datasets and tables: the agent's build. Done 2 Dec 2026 |
 | **D** | Teardown | Agent lists everything; you confirm |
 
 **Shell:** the commands are bash. On Windows, run them in **Git Bash** or **Cloud Shell**, not PowerShell. Run them from the folder that contains `eie-gcp-poc/`.
@@ -158,7 +158,9 @@ To save money between work sessions: `gcloud sql instances patch $SQL_INSTANCE -
 
 ---
 
-## Part C: BigQuery resources (built in POC 1)
+## Part C: BigQuery resources (POC 1) · done 2 Dec 2026
+
+> **Who runs what.** The connections (C2, C3) and their IAM grants need admin rights that `dak-pipeline` doesn't have, so they are **one-time setup run as you**, with impersonation off. In the POC 1 build this is `ingest/00_setup.sh`, which also creates the datasets and helper tables and asks for the `bq_reader` password at the prompt. The loads then run as `dak-pipeline`. The connections are kept between demos; `demo/reset.sh` removes them only with `--connections`.
 
 The agent creates these while it builds POC 1. Check its plan against this list.
 

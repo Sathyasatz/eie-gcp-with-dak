@@ -61,13 +61,13 @@ HR wants to know which employees didn't meet the attendance policy in a month, a
 - **Ingest to Bronze:** Bronze is an exact, append-only copy of each source with audit columns.
   - Cloud SQL through a federated query, incremental on `updated_at`.
   - Badge files through a BigQuery load of new files only.
-  - Policy text extracted with Gemini in BigQuery from an object table, new PDF versions only.
+  - Policy text extracted with Gemini in BigQuery from an object table, new PDF versions only. While Gemini is unavailable (see `AGENTS.md`), read the PDF's text layer locally instead, into the same table, chosen by a switch in `config/pipeline.env`.
 - **Transform to Silver and Gold:** a dbt Core project (dbt-bigquery), with staging, intermediate and marts layers.
   - **Silver** cleans, types, deduplicates and matches the data. Rows that can't be matched go to a quarantine model with a reason, never dropped.
   - **Gold** is a star schema: `dim_employee`, `fct_daily_attendance` and `attendance_compliance`.
   - Every policy threshold comes from a seed, `policy_rules.csv`, that you propose from the PDF and I approve. No hard-coded numbers.
 - **Run:** one entry point, `run.sh`, runs the whole pipeline in order. There is no scheduler for now, but it must be possible to schedule it later without changing it.
-- **Identity:** everything runs as the `dak-pipeline` service account by impersonation, and dbt uses OAuth with impersonation. No key files.
+- **Identity:** everything runs as the `dak-pipeline` service account by impersonation, and dbt uses OAuth with impersonation. No key files. The two BigQuery connections already exist; one-time setup that needs admin rights runs as me, once.
 
 #### Engineering standards
 
@@ -143,7 +143,7 @@ At every checkpoint, summarise in five lines or fewer: what you built (with name
 | # | Stage | The agent stops after | What to check |
 |---|---|---|---|
 | 1 | POC 1 | **Design** (`docs/design.md`), after profiling (`docs/source_inventory.md`) | It found the sources: 8 departments, 200 employees, 30 badge files, 1 PDF. Count the data-quality issues it listed and note the number. Push back on any design that changes source values in Bronze, lets BigQuery guess the file types, or can't prove a re-run adds nothing. |
-| 2 | POC 1 | **Bronze built and reconciled** (`docs/reconciliation.md`) | 8 departments, 200 employees, 5,820 badge rows from 30 files, and the policy text with sections 2.1–2.5 intact (open the PDF next to it). Every re-run adds 0. All load code is in `ingest/`. |
+| 2 | POC 1 | **Bronze built and reconciled** (`docs/reconciliation.md`) | 8 departments, 200 employees, 5,820 badge rows from 30 files, and the policy text with sections 2.1–2.5 intact (open the PDF next to it). Every re-run adds 0. All load code is in `ingest/`. On the free trial the PDF is read with pypdf, not Gemini. |
 | 3 | POC 2 | **Policy rules proposed** (`policy_rules.csv`) | Each rule cites its policy section. Approve with HR, or correct. |
 | 4 | POC 2 | **Pipeline finished** (`run.sh`, `README.md`, `docs/summary.md`) | `dbt build` passes. The second run adds nothing. The day-by-day test (below) brings in exactly the changes. `--full-refresh` gives the same Gold. Score Gold against the answer key yourself. |
 
@@ -160,6 +160,31 @@ gcloud config set auth/impersonate_service_account dak-pipeline@eie-gcp.iam.gser
 ```
 
 Don't tell the agent what changed. After `./run.sh`, it should find on its own 4 employee rows (3 new hires and a new version of E1043), 13 badge rows from 31 October, and nothing else. Gold should change only for the people affected.
+
+---
+
+## POC 1 result (2 Dec 2026)
+
+POC 1 was built from the prompt and verified on `eie-gcp`. The build is kept on the branch `poc1-reference` as a reference; `main` keeps only the prompt.
+
+| Check | Result |
+|---|---|
+| Profiling | 12 data-quality issues found, each with a count (see the note below) |
+| Reconciliation | All checks match: 8 departments, 200 employees, 30 files and 5,820 lines, 1 policy version |
+| Exact copy | Every `_raw` equals its file line; repeats, both timestamp formats, spaces and `D'Souza` kept as delivered |
+| Re-run | The final second run added 0 rows to every table |
+| Cost | About 12 MB processed, inside the free tier |
+
+**What the agent built:** a one-time `00_setup.sh` (run as you: datasets, connections, grants, helper tables), four re-runnable loads, `run_ingest.sh` (dry-run, run as `dak-pipeline`, log every step to `ops_hr.pipeline_runs`, stop on failure) and `reconcile.sql`, with all names in `config/pipeline.env`.
+
+**What didn't go to plan, and how it was handled:**
+- **Gemini is blocked on the free-trial billing account.** You chose the fallback: the PDF's text layer is read locally with pypdf, into the same table with the same "new versions only" rule, chosen by `POLICY_EXTRACTOR` in the config. The Gemini load is built and ready for a paid account.
+- **Three bugs were found and fixed during the build:** the run log's row count, quoting in the Cloud SQL watermark filter, and an MD5 check comparing hex with base64. The failed batches are left in the run log, and the reconciliation explains each.
+- **Not a blind test of profiling:** the session had seen part of the sample-data generator before profiling. Every count was measured from the live sources, but the "found it on its own" score should be read with that in mind.
+
+### Showing POC 1 to an audience
+
+`demo/README.md` has a short, spoken-style POC 1 prompt, what to point out at each moment, and the steps before and after. `demo/reset.sh` removes what the demo built (the datasets labelled `project=eie-poc`, and everything in `poc/pipeline-as-prompt/` except `PROMPT.md`), so it can be run again from clean. It keeps the bucket, Cloud SQL, `dak-pipeline` and the connections.
 
 ---
 
@@ -184,6 +209,8 @@ Say it the way you'd help a colleague:
 | It can't get the "since last time" filter into the Cloud SQL query | "Build the inner query as text with the latest `updated_at` from Bronze, then run it with EXECUTE IMMEDIATE." |
 | Loading the badge files fails on the timestamps | "Don't let BigQuery guess the types. Read every field as text; Silver will parse them." |
 | It hits permission errors on the PDF or Gemini | "Check that the files-and-Gemini connection's service account can read the bucket and use Vertex AI." |
+| Gemini says "Access requires an eligible paid billing account" | "We're on a free trial. Read the PDF's text layer locally with pypdf into the same table, behind a config switch, and keep the Gemini load ready." |
+| It tries to create the connections as `dak-pipeline` | "Connections need admin rights. Put them in a one-time setup script I run as myself." |
 | The Cloud SQL connection won't connect | "Check the connection uses `bq_reader` and that its service account has the Cloud SQL Client role." |
 | It starts cleaning data in Bronze | "Let's not. Bronze stays an exact copy; cleaning belongs in Silver." |
 | It hard-codes a threshold in Gold | "Read it from the approved `policy_rules` seed." |
