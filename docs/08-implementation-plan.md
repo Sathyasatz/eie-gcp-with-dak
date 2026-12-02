@@ -25,7 +25,7 @@ nav_order: 9
 | Phase | What | Who | Time | Status |
 |---|---|---|---|---|
 | 0 | Ready the tools and the project | You | 30 min | ✅ Done |
-| 1 | **POC 1:** paste the prompt; the agent profiles, designs (checkpoint 1), and builds and reconciles Bronze (checkpoint 2) | Agent builds; you approve | 2–3 h | ✅ Done 2 Dec 2026 (build in `poc/pipeline-as-prompt/`) |
+| 1 | **POC 1:** paste the prompt; the agent profiles, designs (checkpoint 1), and builds and reconciles Bronze (checkpoint 2) | Agent builds; you approve | 2–3 h | ✅ Done 2 Dec 2026 (build in git history, commit `ec0cfe4`) |
 | 2 | **POC 2:** the agent proposes the rules (checkpoint 3), builds dbt Silver and Gold, writes `run.sh` and proves the day-by-day run (checkpoint 4) | Agent builds; you and HR approve | 3–4 h | **Next** |
 | 3 | **Score and report:** compare Gold with the answer key; complete the evidence log | You | 1 h | After phase 2 |
 | 4 | **Operate:** run `./run.sh` whenever the data is needed | Anyone | Minutes | From then on |

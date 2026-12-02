@@ -199,6 +199,39 @@ table.t small { display: block; color: var(--muted); font-size: 16px; }
 .links b { display: block; font-family: var(--font-display); font-size: 23px; margin-bottom: 4px; }
 .links span { font-size: 16px; color: var(--muted); }
 
+/* The one prompt, AGENTS.md, Prompt 1 and 2 */
+.pfile { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface-2); }
+.pfile .fn { font-family: var(--font-mono); font-size: 15px; padding: 10px 18px; border-bottom: 1px solid var(--line); color: var(--muted); }
+.pfile .fn b { color: var(--ink); font-weight: 500; }
+.pfile .parts { display: grid; grid-template-columns: 1fr 1fr 1.15fr; }
+.pfile .part { padding: 16px 18px; border-right: 1px solid var(--line); }
+.pfile .part:last-child { border-right: 0; background: var(--surface); }
+.pfile .part h3 { font-size: 23px; margin: 6px 0 4px; }
+.pfile .part p { font-size: 16px; color: var(--muted); margin: 0; }
+.steps4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; counter-reset: st; }
+.steps4 div { font-size: 16px; line-height: 1.4; padding: 12px 14px 12px 50px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); position: relative; }
+.steps4 div::before { counter-increment: st; content: counter(st); position: absolute; left: 14px; top: 12px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--surface); font-family: var(--font-mono); font-size: 14px; display: grid; place-items: center; }
+.steps4 b { display: block; font-size: 17px; }
+.agents { display: grid; grid-template-columns: 0.85fr 1.6fr; gap: 22px; align-items: start; }
+.envl { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 7px; font-size: 15.5px; }
+.envl li { line-height: 1.35; }
+.envl b { font-family: var(--font-mono); font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); font-weight: 500; display: block; }
+.rules10 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin: 6px 0 0; padding: 0; list-style: none; counter-reset: r; }
+.rules10 li { font-size: 15.5px; line-height: 1.35; padding-left: 34px; position: relative; color: var(--muted); }
+.rules10 li::before { counter-increment: r; content: counter(r); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 6px; background: var(--agent-soft); color: var(--agent); font-family: var(--font-mono); font-size: 13px; display: grid; place-items: center; }
+.rules10 b { color: var(--ink); display: block; font-size: 16.5px; }
+.sendget { display: grid; grid-template-columns: 1.08fr 1fr; gap: 22px; align-items: start; min-height: 0; }
+.bubble.pr { margin-top: 0; font-size: 15.5px; line-height: 1.45; padding: 14px 18px; }
+.bubble.pr p { margin: 0 0 8px; } .bubble.pr p:last-child { margin: 0; }
+.bubble.pr.sm { font-size: 14.5px; line-height: 1.4; }
+.get { display: flex; flex-direction: column; gap: 10px; }
+.get .grp { font-size: 15.5px; line-height: 1.4; }
+.get .grp > b { font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 500; display: block; margin-bottom: 3px; }
+.get .row { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--line); padding: 2px 0; }
+.get .row b { font-family: var(--font-display); }
+.get code { font-size: 14px; }
+.cps { display: flex; flex-wrap: wrap; gap: 6px; }
+
 /* Routes and the one prompt */
 .routes { display: grid; grid-template-columns: 190px 1fr 210px; gap: 18px; align-items: stretch; }
 .routes > .box { display: flex; flex-direction: column; justify-content: center; }
@@ -249,7 +282,7 @@ ol.does { margin: 6px 0 0; padding-left: 22px; font-size: 18px; display: grid; g
   .title-slide .lede, .lede { font-size: 17px; }
   .quote { font-size: 26px; }
   .hint { display: none; }
-  .stage, .routes, .grid2, .grid3, .grid4, .grid5, .dak, .cycle, .plan, .brackets, .ba, .rules3, .items, .road, .links, .kit, .ov { grid-template-columns: minmax(0, 1fr) !important; }
+  .stage, .routes, .grid2, .grid3, .grid4, .grid5, .dak, .cycle, .plan, .brackets, .ba, .rules3, .items, .road, .links, .kit, .ov, .pfile .parts, .steps4, .agents, .rules10, .sendget { grid-template-columns: minmax(0, 1fr) !important; }
   .slide, .slide * { min-width: 0; }
   .viewport { max-width: 100vw; }
   .item { flex-wrap: wrap; }
@@ -477,6 +510,87 @@ department   D04 · Sales</div></div>
   </div>
 </section>
 
+<!-- the one prompt -->
+<section class="slide" data-title="The one prompt">
+  <span class="kick">The prompt · poc/pipeline-as-prompt/PROMPT.md</span>
+  <h2>One prompt file builds the whole pipeline</h2>
+  <div class="body">
+    <div class="pfile">
+      <div class="fn"><b>PROMPT.md</b> · the only file in <code>poc/pipeline-as-prompt/</code> when a run starts</div>
+      <div class="parts">
+        <div class="part"><span class="tag p1">Prompt 1 · POC 1</span><h3>Sources → Bronze</h3><p>Plain words: bring all three sources in as they are, only what's new, never twice. Profile first, design first, prove the counts.</p><p style="margin-top:8px"><span class="tag you">checkpoints 1 · 2</span></p></div>
+        <div class="part"><span class="tag p2">Prompt 2 · POC 2</span><h3>Bronze → Silver → Gold</h3><p>Plain words: rules from the PDF for HR to approve, dbt Silver and Gold, tests, one command <code>run.sh</code>, proof it runs day by day.</p><p style="margin-top:8px"><span class="tag you">checkpoints 3 · 4</span></p></div>
+        <div class="part"><span class="tag agent">The brief · for the agent</span><h3>How an expert builds it</h3><p>Business need, sources, the decided architecture, engineering standards, the folder to build, the steps behind each checkpoint, and what "done" means.</p></div>
+      </div>
+    </div>
+    <div class="steps4">
+      <div><b>Open</b>Claude Code with Data Agent Kit in <code>eie-gcp-poc/</code>. If a build is there, <code>./demo/reset.sh</code> first</div>
+      <div><b>Paste Prompt 1</b>Approve the design (1) and the reconciled Bronze (2)</div>
+      <div><b>Paste Prompt 2</b>Same session or a new one. Approve the rules (3) and the finished pipeline (4)</div>
+      <div><b>Log it</b>Time and every intervention, per checkpoint, in the evidence log</div>
+    </div>
+    <p class="foot">Both prompts stay short because the agent also reads <code>AGENTS.md</code>, the standards page and the brief. <code>main</code> starts clean: the POC 1 build of 2 Dec 2026 is kept in git history, so every run starts from the prompt alone.</p>
+  </div>
+</section>
+
+<!-- AGENTS.md -->
+<section class="slide" data-title="What the agent already knows">
+  <span class="kick">The prompt · AGENTS.md</span>
+  <h2>What the agent knows before you type a word</h2>
+  <div class="body">
+    <div class="agents">
+      <div class="box acc"><span class="k">The environment it's given</span>
+        <ul class="envl">
+          <li><b>Project · region</b><code>eie-gcp</code> · <code>asia-south1</code> for everything</li>
+          <li><b>Sources</b>Cloud SQL <code>hr-ops</code> / <code>hris</code> (read-only user), bucket <code>eie-gcp-raw</code></li>
+          <li><b>Datasets</b><code>bronze_hr</code> · <code>silver_hr</code> · <code>gold_hr</code> · <code>ops_hr</code></li>
+          <li><b>Connections</b>Already set up once by an admin; the pipeline uses them, can't change them</li>
+          <li><b>PDF</b>Gemini blocked on the free trial: pypdf reads the text, behind a switch</li>
+          <li><b>Identity · labels</b><code>dak-pipeline</code> by impersonation, no keys · <code>project=eie-poc</code></li>
+        </ul>
+      </div>
+      <div class="box agent"><span class="k">The ten rules it follows</span>
+        <ol class="rules10">
+          <li><b>Plan first</b>Show the plan, wait; stop at every checkpoint</li>
+          <li><b>Dry-run every query</b>Report the bytes before running</li>
+          <li><b>Bronze is an exact copy</b>Only audit columns added</li>
+          <li><b>Idempotent, incremental</b>A re-run adds zero rows, proven</li>
+          <li><b>Everything as code</b>All in the folder; run <code>./run.sh</code> as is</li>
+          <li><b>Don't touch sample-data/</b>The input is read-only</li>
+          <li><b>Stay in the folder</b>The answer key is off limits</li>
+          <li><b>No secrets in files</b>Passwords typed at a prompt</li>
+          <li><b>Label everything</b>List and wait before any delete</li>
+          <li><b>Report honestly</b>Failures go in the evidence log</li>
+        </ol>
+      </div>
+    </div>
+    <p class="foot">Claude Code loads it on its own (<code>CLAUDE.md</code> is one line: <code>@AGENTS.md</code>); Codex, Gemini CLI and Antigravity read <code>AGENTS.md</code> directly. At every checkpoint the agent reports in five lines: what it built, counts, bytes, deviations, files.</p>
+  </div>
+</section>
+
+<!-- prompt 1 -->
+<section class="slide" data-title="Prompt 1: what you send, what you get">
+  <span class="kick">04 · POC 1 · Prompt 1</span>
+  <h2>Prompt 1: what you send, what you get</h2>
+  <div class="body">
+    <div class="sendget">
+      <div class="bubble pr"><b>You paste · Prompt 1</b><p>We have HR attendance data in three places: the hris database in Cloud SQL, the daily badge-swipe files in our raw bucket, and the attendance policy PDF. I want all of it in BigQuery Bronze so we can query it in one place, landed exactly as it comes, with the PDF as its full text.</p><p>Every load should pick up only what's new since the last run, and running any load twice must never duplicate anything.</p><p>Look at the data first and tell me what problems you see. Show me your design before you build anything. Keep all the code in poc/pipeline-as-prompt, follow the brief at the end of poc/pipeline-as-prompt/PROMPT.md, and finish by proving the counts match the sources and that a second run adds nothing. Stop when Bronze is done; Silver and Gold come next.</p></div>
+      <div class="box agent get"><span class="k">You get back</span>
+        <div class="grp"><b>BigQuery · bronze_hr</b>
+          <div class="row"><code>hris__departments</code><b>8</b></div>
+          <div class="row"><code>hris__employees</code><b>200</b></div>
+          <div class="row"><code>badge__events</code><b>5,820</b></div>
+          <div class="row"><code>policy__documents</code><b>1</b></div>
+        </div>
+        <div class="grp"><b>BigQuery · ops_hr</b><code>file_manifest</code> (one row per file) · <code>pipeline_runs</code> (every step of every run)</div>
+        <div class="grp"><b>In the folder</b><code>config/</code> · <code>ingest/</code> setup, 4 loads, <code>run_ingest.sh</code>, <code>reconcile.sql</code> · <code>docs/</code> source inventory, design, reconciliation</div>
+        <div class="grp"><b>In the chat</b>The data issues it found (12 in POC 1), the design, a five-line summary per checkpoint</div>
+        <div class="cps"><span class="tag you">1 · approve the design</span><span class="tag you">2 · counts match, re-run adds 0</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- 11 -->
 <section class="slide" data-title="POC 1: the Bronze layer">
   <span class="kick">04 · POC 1 · Bronze · ✓ done 2 Dec 2026</span>
@@ -568,6 +682,25 @@ department   D04 · Sales</div></div>
   </div>
 </section>
 
+<!-- prompt 2 -->
+<section class="slide" data-title="Prompt 2: what you send, what you get">
+  <span class="kick">05 · POC 2 · Prompt 2</span>
+  <h2>Prompt 2: what you send, what you get</h2>
+  <div class="body">
+    <div class="sendget">
+      <div class="bubble pr sm"><b>You paste · Prompt 2</b><p>Bronze is done. Now finish the pipeline in poc/pipeline-as-prompt, following the brief at the end of poc/pipeline-as-prompt/PROMPT.md, so HR can answer one question: who wasn't compliant with the attendance policy in October 2026, by department, and why?</p><p>Read the policy text in Bronze and propose its rules as a small table I can approve with HR, citing the section for each. Don't build anything on them until I approve.</p><p>Then build Silver and Gold with dbt. Silver cleans, types, de-duplicates and matches the data; anything that can't be matched goes to a quarantine table with a reason, never dropped. Gold gives one row per employee per month: compliant or not, and why. Every threshold must come from the approved rules, not from the code. Add tests, docs, and tags on personal data.</p><p>Give me one command, run.sh, that runs the whole pipeline from the sources to Gold, and a README so someone new can run it. Prove it: a second run changes nothing; after I change the sources, only the changes come in; a full refresh gives the same Gold. Finish with a one-page summary for the architects.</p></div>
+      <div class="box gold get"><span class="k">You get back (planned)</span>
+        <div class="grp"><b>Rules, for you and HR</b><code>policy_rules.csv</code>: 3 office days a week, late after 09:30 IST, at most 4 lates a month, each citing its section</div>
+        <div class="grp"><b>BigQuery · silver_hr</b><code>stg_*</code> cleaned per source · <code>quarantine_badge_events</code> with reasons · <code>int_attendance_events</code></div>
+        <div class="grp"><b>BigQuery · gold_hr</b><code>dim_employee</code> · <code>fct_daily_attendance</code> · <code>attendance_compliance</code>: per employee per month, compliant or not, and why</div>
+        <div class="grp"><b>In the folder</b><code>run.sh</code> · <code>README.md</code> · <code>dbt/hr_attendance</code> with tests and docs · <code>docs/summary.md</code></div>
+        <div class="grp"><b>You do once</b>When asked, change the sources from <code>sample-data/incremental/</code>, without telling the agent what changed</div>
+        <div class="cps"><span class="tag you">3 · approve the rules with HR</span><span class="tag you">4 · run.sh proven, Gold answers</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- poc2 -->
 <section class="slide" data-title="POC 2: Silver and Gold">
   <span class="kick">05 · POC 2 · Silver and Gold</span>
@@ -630,8 +763,8 @@ department   D04 · Sales</div></div>
   <div class="body">
     <div class="links">
       <a class="main" href="explore.html"><b>Detailed view ↗</b><span>The interactive page: DAK player, every GCP service, the source-to-Bronze explorer and run simulator</span></a>
-      <a href="run-the-poc.html"><b>Run the POC</b><span>The two prompts to paste, what each gives, and the AGENTS.md rules</span></a>
-      <a href="06-pipeline-as-prompt.html"><b>Pipeline as Prompt</b><span>The one prompt, the checkpoints, what to check</span></a>
+      <a href="story.html"><b>The full story</b><span>Everything on one text page</span></a>
+      <a href="06-pipeline-as-prompt.html"><b>Pipeline as Prompt</b><span>The one prompt in full: Prompt 1, Prompt 2 and the brief</span></a>
       <a href="03-poc-plan.html"><b>POC plan</b><span>The pipeline the prompt builds: POC 1 and POC 2</span></a>
       <a href="proposal.html"><b>The proposal</b><span>The decisions we ask for, the evidence and the pass bar</span></a>
       <a href="07-prompt-as-pipeline.html"><b>Prompt as Pipeline (later)</b><span>The HR prompt from Bronze to a Gold table</span></a>

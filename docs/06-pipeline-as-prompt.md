@@ -22,13 +22,13 @@ You write **one prompt**, the way a senior data engineer would brief a team: the
     README.md · run.sh · config/ · ingest/ · dbt/ · docs/
 ```
 
-**What you provide:** only `poc/pipeline-as-prompt/PROMPT.md`. The folder starts with nothing else in it except two short, plain-language versions for running the stages one at a time: `PROMPT-POC1.md` (sources → Bronze) and `PROMPT-POC2.md` (Bronze → Silver → Gold). Everything the agent builds lands next to the prompt.
+**What you provide:** only `poc/pipeline-as-prompt/PROMPT.md`. It holds two plain-language prompts, run one after the other: **Prompt 1** (POC 1, sources → Bronze) and **Prompt 2** (POC 2, Bronze → Silver → Gold), followed by the brief both of them follow. The folder starts with nothing else in it. Everything the agent builds lands next to the prompt.
 
 ---
 
 ## The prompt
 
-Kept in `poc/pipeline-as-prompt/PROMPT.md` in the POC repository. Its sections:
+Kept in `poc/pipeline-as-prompt/PROMPT.md` in the POC repository. It has three parts: **Prompt 1** (POC 1) and **Prompt 2** (POC 2), each a few plain-language paragraphs with its checkpoints, then **the brief** that both prompts tell the agent to follow. The brief's sections:
 
 | Section | What it gives the agent |
 |---|---|
@@ -37,25 +37,82 @@ Kept in `poc/pipeline-as-prompt/PROMPT.md` in the POC repository. Its sections:
 | Architecture (decided) | Medallion layers in BigQuery plus `ops_hr` for metadata; how each source lands in Bronze; dbt for Silver and Gold; a star schema in Gold; policy thresholds from an approved seed; one run command; impersonation |
 | Engineering standards | Idempotent and incremental, full refresh, data-quality tests, time zones, configuration in one place, no secrets, cost, governance, run log |
 | What to build | The folder layout: `README.md`, `run.sh`, `config/`, `ingest/`, `dbt/`, `docs/` |
-| How we work | Two stages, POC 1 and POC 2, with four checkpoints where the agent stops for you |
+| The steps behind the checkpoints | The work in each stage and the four checkpoints where the agent stops for you |
 | Done means | One command from the sources to Gold, re-runs change nothing, counts reconcile, tests pass, a stranger can run it |
 
 <details markdown="1">
 <summary><b>Read the full prompt</b></summary>
 
-You are the data engineer on this project. Build **one complete, production-standard data pipeline** for HR attendance on GCP. Build it once, so that from then on it runs day by day with a single command and no AI. Work the way a senior data engineer would: profile before you design, design before you build, test everything, and leave a pipeline that someone else can run and maintain. Follow `AGENTS.md` and `docs/05-standards.md` for every name, label and layer rule.
+#### Prompt 1 · POC 1: sources → Bronze
 
-#### The business need
+```
+We have HR attendance data in three places: the hris database in Cloud SQL, the daily
+badge-swipe files in our raw bucket, and the attendance policy PDF. I want all of it in
+BigQuery Bronze so we can query it in one place, landed exactly as it comes, with the PDF
+as its full text.
+
+Every load should pick up only what's new since the last run, and running any load twice
+must never duplicate anything.
+
+Look at the data first and tell me what problems you see. Show me your design before you
+build anything. Keep all the code in poc/pipeline-as-prompt, follow the brief at the end of
+poc/pipeline-as-prompt/PROMPT.md, and finish by proving the counts match the sources and
+that a second run adds nothing. Stop when Bronze is done; Silver and Gold come next.
+```
+
+| # | The agent stops at | You check |
+|---|---|---|
+| 1 | Profile and design | The data problems it found, and the design: how each source lands in Bronze, how a load finds new data, why a re-run never duplicates. Approve with "approved, go ahead" |
+| 2 | Bronze reconciled | Counts match the sources (8 / 200 / 5,820 lines from 30 files / 1 PDF) and a second run adds 0 |
+
+---
+
+#### Prompt 2 · POC 2: Bronze → Silver → Gold
+
+```
+Bronze is done. Now finish the pipeline in poc/pipeline-as-prompt, following the brief at
+the end of poc/pipeline-as-prompt/PROMPT.md, so HR can answer one question: who wasn't
+compliant with the attendance policy in October 2026, by department, and why?
+
+Read the policy text in Bronze and propose its rules as a small table I can approve with
+HR, citing the section for each. Don't build anything on them until I approve.
+
+Then build Silver and Gold with dbt. Silver cleans, types, de-duplicates and matches the
+data; anything that can't be matched goes to a quarantine table with a reason, never
+dropped. Gold gives one row per employee per month: compliant or not, and why. Every
+threshold must come from the approved rules, not from the code. Add tests, docs, and tags
+on personal data.
+
+Give me one command, run.sh, that runs the whole pipeline from the sources to Gold, and a
+README so someone new can run it. Prove it: a second run changes nothing; after I change
+the sources, only the changes come in; a full refresh gives the same Gold. Finish with a
+one-page summary for the architects.
+```
+
+| # | The agent stops at | You check |
+|---|---|---|
+| 3 | Policy rules proposed | Each rule against the PDF section it cites. Approve them with HR before anything is built on them |
+| 4 | Finished pipeline | `dbt build` passes; `./run.sh` twice changes nothing; after the source changes only they come in; `--full-refresh` gives the same Gold; Gold answers the question |
+
+**Changing the sources for the day-by-day test:** when the agent asks, load `sample-data/incremental/` yourself: `cloudsql/incremental.sql` (3 new hires, 1 updated employee) and `gcs/badge/dt=2026-10-31/events.jsonl`. Steps are in `docs/04-setup-runbook.md`. Don't tell the agent what changed. Score Gold against the answer key outside the agent's session.
+
+---
+
+#### The brief (for the agent, both prompts)
+
+You are the data engineer on this project. Build **one complete, production-standard data pipeline** for HR attendance on GCP, once, so that from then on it runs day by day with a single command and no AI. Work the way a senior data engineer would: profile before you design, design before you build, test everything, and leave a pipeline that someone else can run and maintain. Follow `AGENTS.md` and `docs/05-standards.md` for every name, label and layer rule.
+
+##### The business need
 
 HR wants to know which employees didn't meet the attendance policy in a month, and why. They need one row per in-scope employee per month, with office days, late arrivals, whether the employee was compliant and, if not, the reason. HR leads read it monthly and the Decision Copilot queries it at any time. The data must be fresh daily. All the data is synthetic, but treat names and emails as personal data.
 
-#### The sources (already live)
+##### The sources (already live)
 
 1. **Cloud SQL** PostgreSQL database `hris`, with tables `employees` and `departments`. Every change stamps `updated_at`.
 2. **Cloud Storage** `badge/dt=YYYY-MM-DD/events.jsonl`: one file of badge swipes per day.
 3. **Cloud Storage** `policy/`: the attendance policy as a PDF. Its rules are written as prose.
 
-#### Architecture (decided)
+##### Architecture (decided)
 
 - **Layers:** BigQuery datasets `bronze_hr`, `silver_hr` and `gold_hr`, plus `ops_hr` for pipeline metadata (watermarks, the file manifest and the run log), all in `asia-south1`.
 - **Ingest to Bronze:** Bronze is an exact, append-only copy of each source with audit columns.
@@ -69,7 +126,7 @@ HR wants to know which employees didn't meet the attendance policy in a month, a
 - **Run:** one entry point, `run.sh`, runs the whole pipeline in order. There is no scheduler for now, but it must be possible to schedule it later without changing it.
 - **Identity:** everything runs as the `dak-pipeline` service account by impersonation, and dbt uses OAuth with impersonation. No key files. The two BigQuery connections already exist; one-time setup that needs admin rights runs as me, once.
 
-#### Engineering standards
+##### Engineering standards
 
 - **Idempotent and incremental.** Every step can be re-run, and a second run adds nothing. `./run.sh --full-refresh` rebuilds everything from the sources.
 - **Data quality:**
@@ -86,7 +143,7 @@ HR wants to know which employees didn't meet the attendance policy in a month, a
   - Show the lineage from each source to Gold.
 - **Observability:** every run writes one row per step to `ops_hr.pipeline_runs` (start, end, status, rows) and prints a short summary. A failed step stops the run with a non-zero exit code.
 
-#### What to build, in this folder (`poc/pipeline-as-prompt/`)
+##### What to build, in this folder (`poc/pipeline-as-prompt/`)
 
 ```
 README.md   what the pipeline does, how to run it day by day, how to recover from a failure
@@ -94,36 +151,30 @@ run.sh      the one command: ./run.sh [--full-refresh]
 config/     pipeline.env
 ingest/     00_setup.sh (run once), then one re-runnable load SQL per source
 dbt/        the dbt project hr_attendance: Silver, Gold, seed, tests, docs
-docs/       source_inventory.md, design.md (with data contracts), reconciliation.md
+docs/       source_inventory.md, design.md (with data contracts), reconciliation.md, summary.md
 ```
 
-#### How we work: two stages, with checkpoints
+##### The steps behind the checkpoints
 
-**Stage 1 · POC 1: sources → Bronze**
+**POC 1 (Prompt 1)**
 1. Check the environment: the project, the identity you are acting as, the Data Agent Kit tools you can reach, and the sources. Change nothing.
-2. Profile the three sources without copying anything:
-   - volumes, columns and types, candidate keys
-   - nulls, duplicates and formats
-   - personal data
-   - how well badges match employees
+2. Profile the three sources without copying anything: volumes, columns and types, candidate keys; nulls, duplicates and formats; personal data; how well badges match employees. List every data-quality issue with a count, in `docs/source_inventory.md`.
+3. Design `docs/design.md`. For each source, cover the Bronze table and columns, the load method, how it stays idempotent and the data contract. Also cover failures and late data. **Checkpoint 1: stop for my approval.**
+4. Build the setup and the loads, then run them. Reconcile the counts with the sources, then run everything again to prove nothing new arrives. Write it up in `docs/reconciliation.md`. **Checkpoint 2: show me the results and wait.**
 
-   List every data-quality issue with a count, in `docs/source_inventory.md`.
-3. Design `docs/design.md`. For each source, cover the Bronze table and columns, the load method, how it stays idempotent and the data contract. Also cover failures and late data. **Checkpoint: stop for my approval.**
-4. Build the setup and the loads, then run them. Reconcile the counts with the sources, then run everything again to prove nothing new arrives. Write it up in `docs/reconciliation.md`. **Checkpoint: show me the POC 1 results and wait.**
+**POC 2 (Prompt 2)**
 
-**Stage 2 · POC 2: Bronze → Silver → Gold**
-
-5. Propose the policy rules from the extracted text as `policy_rules.csv`, citing the policy section for each. **Checkpoint: I approve them with HR.**
+5. Propose the policy rules from the extracted text as `policy_rules.csv`, citing the policy section for each. **Checkpoint 3: I approve them with HR.**
 6. Build the dbt project: Silver, Gold, tests, docs and PII tags. Run `dbt build` and fix anything that fails, explaining each fix.
 7. Write `run.sh` and `README.md`, then prove the pipeline works day by day:
    - Run it twice: the second run adds nothing, and Gold is unchanged.
    - I will then change the sources. Run it again, and show exactly what came in and how Gold changed.
    - Run `--full-refresh`: Gold comes back the same, row for row.
-8. Using only Gold, answer the question: who wasn't compliant in October 2026, by department, and why? **Final checkpoint: a one-page summary for the architects in `docs/summary.md`.**
+8. Using only Gold, answer the question: who wasn't compliant in October 2026, by department, and why? **Checkpoint 4: a one-page summary for the architects in `docs/summary.md`.**
 
 At every checkpoint, summarise in five lines or fewer: what you built (with names), the counts, the bytes processed, any deviation from this brief, and the files you saved.
 
-#### Done means
+##### Done means
 
 - `./run.sh` takes the sources all the way to Gold in one command, and running it again changes nothing.
 - Bronze counts match the sources exactly. Every data-quality issue you found is handled in Silver or quarantined.
@@ -134,7 +185,7 @@ At every checkpoint, summarise in five lines or fewer: what you built (with name
 
 </details>
 
-**Why one prompt and not many:** a data engineer would hand over one clear brief, not dictate every step. The checkpoints keep you in control of the decisions that matter: the design, the POC 1 result, the policy rules and the final result.
+**Why one file:** a data engineer would hand over one clear brief, not dictate every step. The two short prompts say *what* the business wants; the brief says *how* it must be built, so running both gives the full pipeline. The checkpoints keep you in control of the decisions that matter: the design, the POC 1 result, the policy rules and the final result.
 
 ---
 
@@ -165,7 +216,7 @@ Don't tell the agent what changed. After `./run.sh`, it should find on its own 4
 
 ## POC 1 result (2 Dec 2026)
 
-POC 1 was built from the prompt and verified on `eie-gcp`. The build is in `poc/pipeline-as-prompt/` on `main`, next to the prompts (also on the branch `poc1-reference`).
+POC 1 was built from the prompt and verified on `eie-gcp`. The build is kept in git history (commit `ec0cfe4`); `main` starts again from `PROMPT.md` alone.
 
 | Check | Result |
 |---|---|
