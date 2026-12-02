@@ -131,7 +131,7 @@ The agent checks the environment, profiles the sources, designs Bronze (**checkp
 - [x] The policy text has been extracted and checked by you (with pypdf: Gemini is blocked on the free trial)
 - [x] `docs/source_inventory.md`, `docs/design.md` and `docs/reconciliation.md` exist, and all load code is in `ingest/`
 
-**Result:** 12 data-quality issues found in profiling; every reconciliation check matched; the final second run added 0 rows; about 12 MB of BigQuery processing, inside the free tier. The build is kept on the branch `poc1-reference`; `run_ingest.sh` runs the four loads and logs each step to `ops_hr.pipeline_runs`. Details: [Pipeline as Prompt](06-pipeline-as-prompt.md#poc-1-result-2-dec-2026).
+**Result:** 12 data-quality issues found in profiling; every reconciliation check matched; the final second run added 0 rows; about 12 MB of BigQuery processing, inside the free tier. The build is in `poc/pipeline-as-prompt/` on `main`; `run_ingest.sh` runs the four loads and logs each step to `ops_hr.pipeline_runs`. Details: [Pipeline as Prompt](06-pipeline-as-prompt.md#poc-1-result-2-dec-2026).
 
 ### POC 2: Transformation, Bronze → Silver → Gold (target 3–4 hours)
 

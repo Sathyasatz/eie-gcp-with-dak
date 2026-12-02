@@ -22,7 +22,7 @@ You write **one prompt**, the way a senior data engineer would brief a team: the
     README.md · run.sh · config/ · ingest/ · dbt/ · docs/
 ```
 
-**What you provide:** only `poc/pipeline-as-prompt/PROMPT.md`. The folder starts with nothing else in it. Everything the agent builds lands next to the prompt.
+**What you provide:** only `poc/pipeline-as-prompt/PROMPT.md`. The folder starts with nothing else in it except two short, plain-language versions for running the stages one at a time: `PROMPT-POC1.md` (sources → Bronze) and `PROMPT-POC2.md` (Bronze → Silver → Gold). Everything the agent builds lands next to the prompt.
 
 ---
 
@@ -165,7 +165,7 @@ Don't tell the agent what changed. After `./run.sh`, it should find on its own 4
 
 ## POC 1 result (2 Dec 2026)
 
-POC 1 was built from the prompt and verified on `eie-gcp`. The build is kept on the branch `poc1-reference` as a reference; `main` keeps only the prompt.
+POC 1 was built from the prompt and verified on `eie-gcp`. The build is in `poc/pipeline-as-prompt/` on `main`, next to the prompts (also on the branch `poc1-reference`).
 
 | Check | Result |
 |---|---|

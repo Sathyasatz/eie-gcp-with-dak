@@ -25,7 +25,7 @@ nav_order: 9
 | Phase | What | Who | Time | Status |
 |---|---|---|---|---|
 | 0 | Ready the tools and the project | You | 30 min | ✅ Done |
-| 1 | **POC 1:** paste the prompt; the agent profiles, designs (checkpoint 1), and builds and reconciles Bronze (checkpoint 2) | Agent builds; you approve | 2–3 h | ✅ Done 2 Dec 2026 (branch `poc1-reference`) |
+| 1 | **POC 1:** paste the prompt; the agent profiles, designs (checkpoint 1), and builds and reconciles Bronze (checkpoint 2) | Agent builds; you approve | 2–3 h | ✅ Done 2 Dec 2026 (build in `poc/pipeline-as-prompt/`) |
 | 2 | **POC 2:** the agent proposes the rules (checkpoint 3), builds dbt Silver and Gold, writes `run.sh` and proves the day-by-day run (checkpoint 4) | Agent builds; you and HR approve | 3–4 h | **Next** |
 | 3 | **Score and report:** compare Gold with the answer key; complete the evidence log | You | 1 h | After phase 2 |
 | 4 | **Operate:** run `./run.sh` whenever the data is needed | Anyone | Minutes | From then on |
@@ -52,7 +52,7 @@ Already done (29 Nov 2026): Cloud SQL `hr-ops` with 8 departments and 200 employ
 
 ## POC 1 result (2 Dec 2026)
 
-All reconciliation checks matched (8 / 200 / 5,820 lines from 30 files / 1 PDF), and the final second run added 0 rows. Gemini was blocked on the free trial, so the PDF was read with pypdf. The build is kept on the branch `poc1-reference`; `main` keeps only the prompt. Details: [Pipeline as Prompt](06-pipeline-as-prompt.md#poc-1-result-2-dec-2026).
+All reconciliation checks matched (8 / 200 / 5,820 lines from 30 files / 1 PDF), and the final second run added 0 rows. Gemini was blocked on the free trial, so the PDF was read with pypdf. The build is in `poc/pipeline-as-prompt/` on `main`. Details: [Pipeline as Prompt](06-pipeline-as-prompt.md#poc-1-result-2-dec-2026).
 
 **Before POC 2:** decide whether to continue from the reference build (check out the branch, so Bronze's code is in place) or run the whole prompt again from a clean `main`. The POC 2 day-by-day test needs `run.sh` to call the POC 1 loads.
 
