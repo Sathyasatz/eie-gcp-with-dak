@@ -21,14 +21,14 @@ How the EIE Pitcrew takes scattered HR data to a trusted business answer on Goog
 
 ### Google Cloud for data engineering
 
-Google Cloud has a service for each stage of a data pipeline. This project uses five of them:
+Google Cloud has a service for each stage of a data pipeline. This project uses four of them, plus dbt and pypdf:
 
 | Service | Role in this project | If you know AWS |
 |---|---|---|
 | **Cloud SQL** | The HR system's database (PostgreSQL) | RDS |
 | **Cloud Storage** | The landing zone where badge files and the policy PDF arrive | S3 |
 | **BigQuery** | The warehouse: one place where all the data is queried together | Redshift |
-| **Vertex AI (Gemini)**, called from BigQuery | Reads the policy PDF and turns it into text | Bedrock |
+| **pypdf** (open source, Python) | Reads the policy PDF's text layer and turns it into text | — |
 | **dbt** | Turns raw data into clean, tested, business-ready tables | dbt |
 
 The full map of GCP data services, explained simply, is on [GCP Data Services](02-gcp-data-services.md).
@@ -179,7 +179,7 @@ The goal: a fast, repeatable, traceable answer that HR can trust and the Decisio
 |---|---|---|
 | HR database | BigQuery reads Cloud SQL directly (a *federated query*) | Picks up only rows whose `updated_at` is newer than what Bronze already has |
 | Badge files | Every field kept as text, plus the original line | Loads only files not loaded before |
-| Policy PDF | Gemini, called from SQL, extracts the full text (on the free trial, where Gemini is blocked, pypdf reads the text layer instead) | Loads only a version of the PDF not seen before |
+| Policy PDF | pypdf reads the PDF's text layer, and one load job adds it to Bronze | Loads only a version of the PDF not seen before |
 
 **What it proves:** counts match the sources exactly, and **running any load twice adds nothing**.
 
@@ -236,7 +236,6 @@ Plan before changing anything. Dry-run every query and report its cost. Bronze i
 | The build, POC 1: sources → Bronze | ✅ Done, 2 Dec 2026 |
 | The build, POC 2: Bronze → Silver → Gold, and `./run.sh` | Next |
 | Prompt as Pipeline: one HR prompt, scored against the pipeline | Later |
-| Next stage: scheduling `./run.sh`, change data capture, Terraform, CI/CD | Later |
 
 ---
 

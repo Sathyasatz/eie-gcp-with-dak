@@ -243,7 +243,7 @@ table.out th { font-size: 0.74rem; font-family: var(--font-mono); text-transform
 .note { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
 
 /* Roadmap */
-.road { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.road { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .mile { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 6px; align-content: start; }
 .mile .st { font-family: var(--font-mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: .06em; }
 .mile.done { border-top: 4px solid var(--ok); } .mile.done .st { color: var(--ok); }
@@ -777,10 +777,9 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
     </div>
     <div class="road">
       <div class="mile done"><span class="st">✓ Done · 29 Nov 2026</span><h3>Source systems live</h3><p class="sub">The three "islands" built in our sandbox project, with a least-privilege identity for the agent.</p></div>
-      <div class="mile done"><span class="st">✓ Done · 2 Dec 2026</span><h3>POC 1 · Consolidate</h3><p class="sub">All three sources in Bronze, untouched: 8 / 200 / 5,820 lines from 30 files / 1 PDF, all matching; a re-run adds 0. The PDF was read with pypdf (Gemini is blocked on the free trial). <a href="#poc1">See how it works</a>.</p></div>
+      <div class="mile done"><span class="st">✓ Done · 2 Dec 2026</span><h3>POC 1 · Consolidate</h3><p class="sub">All three sources in Bronze, untouched: 8 / 200 / 5,820 lines from 30 files / 1 PDF, all matching; a re-run adds 0. The PDF was read with pypdf. <a href="#poc1">See how it works</a>.</p></div>
       <div class="mile now"><span class="st">Next · stage 2 of the build</span><h3>POC 2 · Transform</h3><p class="sub">dbt Bronze → Silver → Gold with tests, then <code>./run.sh</code>: the pipeline runs day by day with no AI. Checked against the answer key.</p></div>
       <div class="mile later"><span class="st">Later · after sign-off</span><h3>Prompt as Pipeline</h3><p class="sub">The same Gold from one HR prompt, with nothing built. Scored against the pipeline and the answer key.</p></div>
-      <div class="mile later"><span class="st">Later</span><h3>Production</h3><p class="sub">Scheduling <code>./run.sh</code>, change data capture, infrastructure as code, CI/CD.</p></div>
     </div>
 
     <div class="docs">
@@ -1031,7 +1030,7 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
       { n: "Knowledge Catalog", what: "Formerly Dataplex. Catalog, lineage and data quality: what you have, whether it's good. DAK uses it to discover assets.", aws: "Glue Catalog / DataZone" },
       { n: "Sensitive Data Protection", what: "Finds and masks personal data; policy tags restrict columns.", aws: "Macie" } ] },
     { name: "Serve & AI", k: "The dish on the table", svcs: [
-      { n: "Gemini (Vertex AI)", poc: 1, what: "Google's AI models, callable from BigQuery SQL.", aws: "Bedrock", use: "Reads the policy PDF in POC 1 once billing is paid; on the free trial it is blocked, so pypdf read the text layer instead." },
+      { n: "Gemini (Vertex AI)", what: "Google's AI models, callable from BigQuery SQL. Not used in this POC: the policy PDF is read with pypdf.", aws: "Bedrock" },
       { n: "BigQuery ML", what: "Train and run ML models with SQL.", aws: "Redshift ML" },
       { n: "Looker", what: "Dashboards and BI (Looker Studio is the free version).", aws: "QuickSight" },
       { n: "Notebooks", what: "Explore data interactively. The tasting spoon.", aws: "SageMaker notebooks" } ] }
@@ -1187,17 +1186,17 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
     pdf: {
       src: "<div class='ba-item'><span class='k'>Cloud Storage · policy/</span><b>attendance_policy_v3.pdf</b><small>2 pages, 7 sections, about 6.6 KB</small></div>" +
            "<div class='record'>HR-POL-007 · Attendance and Leave Policy · v3\n2.1  Attend the office a minimum of\n     three (3) days per week …\n2.3  An arrival is late when the first\n     badge-in is after 09:30 IST …</div>",
-      how: ["An <b>object table</b>, <code>ext_policy_files</code>, lets BigQuery see the PDF: its name, size and content hash",
-            "A <b>remote model</b>, <code>gemini</code>, makes Google's Gemini (on Vertex AI) callable from SQL through <code>lake-conn</code>",
-            "Gemini reads the PDF and returns its <b>full text</b> with section numbers: not a summary",
-            "One <code>INSERT</code> adds a row only if this file's hash is new, so Gemini isn't even called on a re-run"],
+      how: ["An <b>object table</b>, <code>ext_policy_files</code>, lets BigQuery see the PDF: its name, version (generation), size and MD5",
+            "A query lists the versions not yet in Bronze; each is downloaded and its MD5 checked",
+            "<b>pypdf</b> reads the PDF's text layer: the <b>full text</b> with section numbers, word for word, with no AI",
+            "One BigQuery load job adds the rows, so a re-run with no new version adds nothing"],
       table: "bronze_hr.policy__documents",
-      cols: [["uri", "STRING", "gs://eie-gcp-raw/policy/attendance_policy_v3.pdf"], ["content_hash", "STRING", "md5 of the file"], ["size_bytes", "INT64", "about 6,600"],
-             ["content_text", "STRING", "HR-POL-007 … 2.1 … 2.3 … (both pages, in full)"], ["extracted_by", "STRING", "the Gemini model used", 1],
+      cols: [["uri", "STRING", "gs://eie-gcp-raw/policy/attendance_policy_v3.pdf"], ["generation", "INT64", "the exact file version"], ["md5_hash", "STRING", "md5 of the file"],
+             ["extracted_text", "STRING", "HR-POL-007 … 2.1 … 2.3 … (both pages, in full)"], ["model_name", "STRING", "pypdf 6.21.4", 1],
              ["_source", "STRING", "gcs:policy", 1], ["_loaded_at", "TIMESTAMP", AUD, 1], ["_batch_id", "STRING", BATCH, 1]],
-      newc: "A version is new if its (<code>uri</code>, <code>content_hash</code>) pair isn't in Bronze yet. If HR uploads v4, a second row appears and v3 stays.",
-      why: "BigQuery can't read a PDF by itself, so Gemini turns it into text inside SQL, with no extra service. AI can paraphrase, so a person compares the text with the PDF before it's trusted. In the actual POC 1 run, Gemini was blocked on the free-trial billing account, so the PDF's text layer was read with pypdf into the same table, behind a config switch.",
-      sql: "INSERT INTO bronze_hr.policy__documents\nSELECT uri, md5_hash AS content_hash, size AS size_bytes,\n       ml_generate_text_llm_result AS content_text,\n       'gemini' AS extracted_by, 'gcs:policy' AS _source,\n       CURRENT_TIMESTAMP() AS _loaded_at, @batch_id AS _batch_id\nFROM ML.GENERATE_TEXT(\n  MODEL bronze_hr.gemini,\n  (SELECT * FROM bronze_hr.ext_policy_files f\n   WHERE NOT EXISTS (SELECT 1 FROM bronze_hr.policy__documents d\n                     WHERE d.uri = f.uri AND d.content_hash = f.md5_hash)),\n  STRUCT('Return the full text of this document. Keep every section number.' AS prompt,\n         TRUE AS flatten_json_output));"
+      newc: "A version is new if its (<code>uri</code>, <code>generation</code>) pair isn't in Bronze yet. If HR uploads v4, a second row appears and v3 stays.",
+      why: "BigQuery can't read a PDF by itself. This policy PDF has a real text layer, so pypdf reads it exactly, with no AI and no cost. A person still compares the text with the PDF before it's trusted. (A scanned PDF would need OCR, such as Gemini on a paid account; this POC doesn't.)",
+      sql: "-- 1. Which PDF versions are new?\nSELECT uri, generation, md5_hash, size, updated\nFROM bronze_hr.ext_policy_files o\nWHERE NOT EXISTS (SELECT 1 FROM bronze_hr.policy__documents b\n                  WHERE b.uri = o.uri AND b.generation = o.generation);\n\n# 2. For each: download that exact version, check its MD5,\n#    read the text layer with pypdf into one JSON row\ngcloud storage cp \"$uri#$generation\" policy.pdf\npython pdf_to_bronze_row.py policy.pdf ... >> rows.ndjson\n\n# 3. One load job: all rows or none\nbq load --source_format=NEWLINE_DELIMITED_JSON \\\n  bronze_hr.policy__documents rows.ndjson"
     }
   };
   var exTabs = document.getElementById("exTabs").querySelectorAll("button");
@@ -1233,11 +1232,11 @@ updated_at   <mark class="t">2026-10-10 11:53:57</mark>  (UTC)</div>
       reasons: ["The sources are ready: 200 employees, 8 departments, 30 badge files and 1 PDF.", "", "", ""], note: "Nothing has been copied yet. Click Next to run the four loads for the first time." },
     { lab: "Day 1 · run", title: "Day 1: the first run", tag: "first load", deltas: [200, 8, 5820, 1], totals: [200, 8, 5820, 1],
       src: ["200 rows", "8 rows", "30 files", "1 PDF"],
-      reasons: ["No watermark yet, so every row qualifies.", "No watermark yet, so every row qualifies.", "None of the 30 file paths is in Bronze yet: every line is copied.", "This file's hash hasn't been seen: Gemini extracts the full text."],
+      reasons: ["No watermark yet, so every row qualifies.", "No watermark yet, so every row qualifies.", "None of the 30 file paths is in Bronze yet: every line is copied.", "This file version hasn't been seen: pypdf extracts the full text."],
       note: "The same scripts that will run every day do the full load. There's no separate 'initial load' job." },
     { lab: "Day 1 · again", title: "Day 1: run it again", tag: "idempotent", deltas: [0, 0, 0, 0], totals: [200, 8, 5820, 1],
       src: ["200 rows", "8 rows", "30 files", "1 PDF"],
-      reasons: ["Rows at the watermark come back, but the guard sees they're already in Bronze.", "Same: already there, so skipped.", "All 30 paths are already in _source_file.", "Same hash: skipped, and Gemini isn't called."],
+      reasons: ["Rows at the watermark come back, but the guard sees they're already in Bronze.", "Same: already there, so skipped.", "All 30 paths are already in _source_file.", "Same version: skipped, and the PDF isn't read again."],
       note: "Running a load twice changes nothing. That's what makes a failed or repeated run safe to retry." },
     { lab: "Sources change", title: "Day 2: the sources change", tag: "no load yet", deltas: null, totals: [200, 8, 5820, 1],
       src: ["203 rows (3 new, 1 changed)", "8 rows", "31 files", "1 PDF"],

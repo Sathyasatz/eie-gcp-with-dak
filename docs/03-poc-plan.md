@@ -43,7 +43,7 @@ The sample data is in `eie-gcp-poc/sample-data/`: a Cloud SQL schema and rows, 3
 | Relational source | **Cloud SQL for PostgreSQL**, smallest shared-core instance | A real operational database, like a client's | **About $0.30 a day**; stop it when you're not working |
 | File source | **Cloud Storage** (Standard, single region) | The landing zone used in almost every real project | Cents |
 | Warehouse (Bronze, Silver, Gold) | **BigQuery** | Free tier: 1 TiB of queries and 10 GiB of storage a month | **$0** at this size |
-| PDF extraction | **BigQuery AI with Gemini** over an object table; **pypdf** on the runner while the billing account is a free trial | Stays in SQL, no extra service. Gemini is blocked on the free trial, so POC 1 read the PDF's text layer locally, behind a switch | Cents for a few pages; $0 with pypdf |
+| PDF extraction | **pypdf** on the runner, reading the PDF's text layer | The policy PDF has a real text layer, so it's read exactly, with no AI and no cost. Gemini in BigQuery (Vertex AI) is not used in the POC: it's blocked on the free-trial billing account | $0 |
 | Transform | **dbt Core** | Free, the industry standard, works on every warehouse | $0 |
 | Orchestration | **One command, `./run.sh`; no scheduler yet** | Composer is always on and costs hundreds a month; a scheduler can call the same command later | $0 |
 
@@ -65,8 +65,8 @@ The sample data is in `eie-gcp-poc/sample-data/`: a Cloud SQL schema and rows, 3
  GCS badge/ ─────┼─► BigQuery load job (new files only) ─► bronze_hr.       silver_hr.policy_rules      │
  *.jsonl         │                                       badge__events         (human-approved seed)   │
                  │                                                                │                    │
- GCS policy/ ────┼─► object table + AI.GENERATE ─────────► bronze_hr.              ▼                    │
- *.pdf           │   (or pypdf; new versions only)        policy__documents  gold_hr.dim_employee      │
+ GCS policy/ ────┼─► object table + pypdf (text layer) ──► bronze_hr.              ▼                    │
+ *.pdf           │   (new versions only)                  policy__documents  gold_hr.dim_employee      │
                  │                                                         gold_hr.fct_daily_attendance│
                  │   ops_hr: watermarks, file manifest,                    gold_hr.attendance_compliance│
                  │           pipeline_runs (run log)                                                  │
