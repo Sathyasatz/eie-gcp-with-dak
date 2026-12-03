@@ -171,7 +171,15 @@ h3.sub { margin: 30px 0 12px; font-size: 1.3rem; }
 .status .here { border-color: var(--accent); background: var(--accent-soft); }
 .docs a.card { text-decoration: none; color: inherit; transition: border-color .15s; } .docs a.card:hover { border-color: var(--accent); }
 .docs .num { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent); }
-@media (max-width: 700px) { .status { grid-template-columns: 1fr; } }
+.twomodes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.twomodes > div { border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; background: var(--surface); display: grid; gap: 4px; align-content: start; }
+.twomodes .on { border: 2px solid var(--accent); background: var(--accent-soft); }
+.twomodes b { font-family: var(--font-display); font-size: 1.3rem; }
+.twomodes p { color: var(--muted); font-size: 0.95rem; } .twomodes p strong { color: var(--ink); }
+.twomodes .tagline { justify-self: start; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: .05em; padding: 2px 9px; border-radius: 999px; }
+.twomodes .on .tagline { background: var(--accent); color: var(--surface); }
+.twomodes .later .tagline { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+@media (max-width: 700px) { .status, .twomodes { grid-template-columns: 1fr; } }
 .land3 { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) 28px minmax(0, 1fr); gap: 8px; align-items: stretch; }
 .land3 > div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; }
 .land3 b { font-family: var(--font-display); font-size: 1.15rem; }
@@ -232,6 +240,12 @@ h3.sub { margin: 30px 0 12px; font-size: 1.3rem; }
 <main class="wrap">
 
 <div class="hero">
+  <div class="twomodes" aria-label="The two ideas">
+    <div class="on"><span class="tagline">THIS PAGE COVERS</span><b>Pipeline as Prompt</b>
+      <p>An <strong>engineer</strong> writes one prompt. The agent builds one complete, standard pipeline from it, once. From then on the pipeline runs every day on its own, with <strong>no AI</strong>.</p></div>
+    <div class="later"><span class="tagline">LATER</span><b>Prompt as Pipeline</b>
+      <p>A <strong>business user</strong>, say an HR lead, asks for an answer in one prompt, and the agent builds that answer table directly. It starts once the pipeline above is signed off, and is checked against its Gold table. <a href="07-prompt-as-pipeline.html">More</a></p></div>
+  </div>
   <span class="eyebrow">Pipeline as Prompt · the production version</span>
   <h1>One prompt builds the cloud setup. Then the pipeline runs itself, every day.</h1>
   <p class="lede">Today the prompt builds a pipeline that an engineer runs from a laptop. The production version goes further: the agent also builds the Google Cloud setup it runs on, safely and as code. After that, the pipeline runs on its own every morning, with no laptop, no button and no AI.</p>
