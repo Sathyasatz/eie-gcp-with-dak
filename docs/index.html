@@ -196,6 +196,9 @@ table.t small { display: block; color: var(--muted); font-size: 16px; }
 .links a { display: block; text-decoration: none; color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; background: var(--surface-2); transition: border-color .15s, transform .15s; }
 .links a:hover { border-color: var(--accent); transform: translateY(-2px); }
 .links a.main { background: var(--accent-soft); border-color: transparent; }
+.links { grid-auto-flow: dense; }
+.links a.wide { grid-column: span 2; }
+@media (max-width: 760px) { .links a.wide { grid-column: auto; } }
 .links b { display: block; font-family: var(--font-display); font-size: 23px; margin-bottom: 4px; }
 .links span { font-size: 16px; color: var(--muted); }
 
@@ -762,7 +765,8 @@ department   D04 · Sales</div></div>
   <h2>Want the detail?</h2>
   <div class="body">
     <div class="links">
-      <a class="main" href="explore.html"><b>Detailed view ↗</b><span>The interactive page: DAK player, every GCP service, the source-to-Bronze explorer and run simulator</span></a>
+      <a class="main wide" href="explore.html"><b>Detailed view ↗</b><span>The interactive page: DAK player, every GCP service, the source-to-Bronze explorer and run simulator</span></a>
+      <a class="main wide" href="production.html"><b>Production design ↗</b><span>Next level: Terraform, IAM and monitoring first, a config-driven pipeline on Composer and Dataflow</span></a>
       <a href="story.html"><b>The full story</b><span>Everything on one text page</span></a>
       <a href="06-pipeline-as-prompt.html"><b>Pipeline as Prompt</b><span>The one prompt in full: Prompt 1, Prompt 2 and the brief</span></a>
       <a href="03-poc-plan.html"><b>POC plan</b><span>The pipeline the prompt builds: POC 1 and POC 2</span></a>
