@@ -4,679 +4,411 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EIE on GCP · Production design</title>
-<meta name="description" content="Pipeline as Prompt, production grade: one prompt has the agent stand up real GCP infrastructure as code, identity and monitoring first, then a config-driven pipeline that Cloud Composer schedules and Dataflow runs.">
+<meta name="description" content="Pipeline as Prompt, the production version, in plain words: from one prompt the agent builds the cloud setup safely, and the pipeline then runs every day on Google Cloud.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: a long design document with a sticky section bar; layered bands for the architecture, numbered stages for the build order. */
+/* Layout: one picture you can step through, then short plain-language sections. */
 :root {
-  --bg: #F2F4F7; --surface: #FFFFFF; --surface-2: #F7F8FA; --ink: #141A22; --muted: #5B6675;
-  --line: #CDD4DE; --accent: #2A55CF; --accent-soft: #E3EAFB;
-  --you: #6D45C8; --you-soft: #EEE8FB; --agent: #0D7F72; --agent-soft: #E0F3F0;
+  --bg: #F2F4F7; --surface: #FFFFFF; --surface-2: #F7F8FA; --ink: #141A22; --muted: #5B6675; --line: #CDD4DE;
+  --accent: #2A55CF; --accent-soft: #E3EAFB; --you: #6D45C8; --you-soft: #EEE8FB;
   --warn: #B5402F; --warn-soft: #FBE9E6; --ok: #2E7D32; --ok-soft: #E6F2E7; --gold: #A9810F; --gold-soft: #F8F0D8;
   --bronze: #9A5B2E; --bronze-soft: #F6EADF; --silver: #5D6B7E; --silver-soft: #EBEFF4;
-  --iam: #6D45C8; --iam-soft: #EEE8FB; --obs: #0D7F72; --obs-soft: #E0F3F0; --plat: #2A55CF; --plat-soft: #E3EAFB;
+  --iam: #6D45C8; --iam-soft: #EEE8FB; --obs: #0D7F72; --obs-soft: #E0F3F0;
   --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0E1217; --surface: #161B22; --surface-2: #1B212A; --ink: #E5E9EF; --muted: #98A3B2;
-  --line: #2C3440; --accent: #86A6FF; --accent-soft: #1D2A4A;
-  --you: #B49AFF; --you-soft: #2A2142; --agent: #3CC4B1; --agent-soft: #12302C;
+  --bg: #0E1217; --surface: #161B22; --surface-2: #1B212A; --ink: #E5E9EF; --muted: #98A3B2; --line: #2C3440;
+  --accent: #86A6FF; --accent-soft: #1D2A4A; --you: #B49AFF; --you-soft: #2A2142;
   --warn: #F08A78; --warn-soft: #3A1F1B; --ok: #7BC67F; --ok-soft: #18301A; --gold: #DDBA4C; --gold-soft: #33290F;
   --bronze: #D58D5C; --bronze-soft: #33231A; --silver: #A9B6C7; --silver-soft: #232A34;
-  --iam: #B49AFF; --iam-soft: #2A2142; --obs: #3CC4B1; --obs-soft: #12302C; --plat: #86A6FF; --plat-soft: #1D2A4A;
-  color-scheme: dark; } }
+  --iam: #B49AFF; --iam-soft: #2A2142; --obs: #3CC4B1; --obs-soft: #12302C; color-scheme: dark; } }
 :root[data-theme="dark"] {
-  --bg: #0E1217; --surface: #161B22; --surface-2: #1B212A; --ink: #E5E9EF; --muted: #98A3B2;
-  --line: #2C3440; --accent: #86A6FF; --accent-soft: #1D2A4A;
-  --you: #B49AFF; --you-soft: #2A2142; --agent: #3CC4B1; --agent-soft: #12302C;
+  --bg: #0E1217; --surface: #161B22; --surface-2: #1B212A; --ink: #E5E9EF; --muted: #98A3B2; --line: #2C3440;
+  --accent: #86A6FF; --accent-soft: #1D2A4A; --you: #B49AFF; --you-soft: #2A2142;
   --warn: #F08A78; --warn-soft: #3A1F1B; --ok: #7BC67F; --ok-soft: #18301A; --gold: #DDBA4C; --gold-soft: #33290F;
   --bronze: #D58D5C; --bronze-soft: #33231A; --silver: #A9B6C7; --silver-soft: #232A34;
-  --iam: #B49AFF; --iam-soft: #2A2142; --obs: #3CC4B1; --obs-soft: #12302C; --plat: #86A6FF; --plat-soft: #1D2A4A;
-  color-scheme: dark; }
+  --iam: #B49AFF; --iam-soft: #2A2142; --obs: #3CC4B1; --obs-soft: #12302C; color-scheme: dark; }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 72px; }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
+html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16.5px; line-height: 1.6; }
 a { color: var(--accent); }
-code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
-h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; margin: 0; text-wrap: balance; }
+code { font-family: var(--font-mono); font-size: 0.86em; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; margin: 0; text-wrap: balance; }
 p { margin: 0; }
-ul, ol { margin: 0; }
-.wrap { max-width: 1160px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-.topbar .wrap { display: flex; align-items: center; gap: 16px; height: 56px; }
+.topbar .wrap { display: flex; align-items: center; gap: 14px; height: 56px; }
 .brand { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; text-decoration: none; color: var(--ink); white-space: nowrap; }
 .brand span { color: var(--accent); }
 .nav { display: flex; gap: 2px; margin-left: auto; overflow-x: auto; scrollbar-width: none; min-width: 0; }
-.nav a { text-decoration: none; color: var(--muted); font-size: 0.88rem; padding: 6px 9px; border-radius: 8px; white-space: nowrap; }
+.nav a { text-decoration: none; color: var(--muted); font-size: 0.9rem; padding: 6px 10px; border-radius: 8px; white-space: nowrap; }
 .nav a:hover { color: var(--ink); background: var(--surface); }
-.icon-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; width: 34px; height: 34px; cursor: pointer; flex: none; font-size: 1rem; }
+.icon-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; width: 34px; height: 34px; cursor: pointer; flex: none; }
 
-.hero { padding-block: 52px 24px; display: grid; gap: 14px; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.hero h1 { font-size: clamp(2rem, 4.4vw, 3.1rem); line-height: 1.08; max-width: 20ch; }
-.hero .lede { font-size: 1.15rem; color: var(--muted); max-width: 72ch; }
-.status { display: flex; flex-wrap: wrap; gap: 8px; }
-.pill { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: .04em; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: var(--surface); }
-.pill.warn { background: var(--gold-soft); color: var(--gold); border-color: transparent; }
+.hero { padding-block: 44px 26px; display: grid; gap: 14px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.hero h1 { font-size: clamp(2rem, 4.2vw, 2.9rem); line-height: 1.1; max-width: 22ch; }
+.lede { font-size: 1.16rem; color: var(--muted); max-width: 70ch; }
+.pill { justify-self: start; font-family: var(--font-mono); font-size: 0.75rem; padding: 3px 10px; border-radius: 999px; background: var(--gold-soft); color: var(--gold); }
+.ideas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 8px; }
+.idea { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 4px; }
+.idea b { font-family: var(--font-display); font-size: 1.25rem; }
+.idea span { color: var(--muted); font-size: 0.96rem; }
+.idea i { font-style: normal; font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent); letter-spacing: .06em; }
 
-section.sec { padding-block: 40px; border-top: 1px solid var(--line); }
-.sec-h { display: grid; gap: 8px; margin-bottom: 22px; max-width: 78ch; }
-.sec-h h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.15; }
-.sec-h p { color: var(--muted); font-size: 1.04rem; }
-.num { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); letter-spacing: .06em; }
+section.sec { padding-block: 38px; border-top: 1px solid var(--line); }
+.sh { display: grid; gap: 6px; margin-bottom: 20px; max-width: 74ch; }
+.sh h2 { font-size: clamp(1.5rem, 2.8vw, 2rem); line-height: 1.15; }
+.sh p { color: var(--muted); }
 
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; min-width: 0; }
-.card h3 { font-size: 1.2rem; margin-bottom: 6px; }
-.card p, .card li { color: var(--muted); font-size: 0.95rem; }
-.card ul { padding-left: 18px; display: grid; gap: 4px; }
-.k { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 4px; }
-.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.note { font-size: 0.92rem; color: var(--muted); margin-top: 14px; max-width: 90ch; }
-.callout { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 0.98rem; margin-top: 16px; }
+/* the picture */
+.viewer { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.vbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+.modes { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.modes button { border: 0; background: var(--surface); color: var(--muted); font: inherit; font-size: 0.92rem; font-weight: 500; padding: 7px 14px; cursor: pointer; }
+.modes button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+.dots { display: flex; gap: 6px; flex-wrap: wrap; }
+.dots button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-family: var(--font-mono); font-size: 0.85rem; cursor: pointer; }
+.dots button[aria-current="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.nextprev { margin-left: auto; display: flex; gap: 6px; }
+.nextprev button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.92rem; padding: 6px 14px; border-radius: 8px; cursor: pointer; }
+.nextprev button.primary { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.vbody { display: flex; flex-direction: column; }
+.canvas { padding: 12px; overflow-x: auto; min-width: 0; }
+.canvas svg { min-width: 760px; }
+.explain { border-bottom: 1px solid var(--line); padding: 16px 20px; display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 6px 28px; align-items: start; min-height: 128px; }
+.explain .k { grid-column: 1; } .explain h3 { grid-column: 1; } .explain p, .explain .check { grid-column: 2; grid-row: 1 / span 2; }
+.explain .check { grid-row: 3; }
+.explain .k { font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.explain h3 { font-size: 1.45rem; line-height: 1.15; }
+.explain p { color: var(--ink); }
+.explain .check { margin-top: 4px; border-left: 3px solid var(--you); background: var(--you-soft); padding: 8px 12px; border-radius: 0 8px 8px 0; font-size: 0.95rem; }
+.explain .check b { color: var(--you); }
+.explain .hint { display: none; }
+.figlinks { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-top: 10px; font-size: 0.9rem; color: var(--muted); }
+
+/* today vs production */
+.swap { display: grid; gap: 8px; }
+.swap div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 30px minmax(0, 1.3fr); gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+.swap b { font-family: var(--font-display); font-size: 1.05rem; }
+.swap .was { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.swap .to { color: var(--accent); text-align: center; }
+.swap .now { font-weight: 500; }
+
+/* cards */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; }
+.card h3 { font-size: 1.12rem; }
+.card p { color: var(--muted); font-size: 0.94rem; }
+.card .aws { justify-self: start; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; margin-top: 4px; }
+.card.can p.y::before { content: "Can: "; color: var(--ok); font-weight: 600; }
+.card.can p.n::before { content: "Can't: "; color: var(--warn); font-weight: 600; }
+.card .tag { justify-self: start; font-family: var(--font-mono); font-size: 0.72rem; padding: 1px 8px; border-radius: 6px; }
+.tag.page { background: var(--warn-soft); color: var(--warn); } .tag.stop { background: var(--gold-soft); color: var(--gold); } .tag.mail { background: var(--accent-soft); color: var(--accent); }
+
+/* config */
+.cfgwrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+pre.json { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.86rem; line-height: 1.75; }
+pre.json .n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--surface); font-size: 0.7rem; margin-left: 6px; vertical-align: 1px; }
+.tk { color: var(--accent); } .ts { color: var(--bronze); } .tn { color: var(--obs); }
+.effects { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; counter-reset: c; }
+.effects li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; font-size: 0.95rem; }
+.effects li::before { counter-increment: c; content: counter(c); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--surface); font-family: var(--font-mono); font-size: 0.7rem; margin-top: 2px; }
+.effects li span { color: var(--muted); }
+.callout { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; padding: 12px 16px; margin-top: 16px; }
 .callout.warn { border-color: var(--gold); background: var(--gold-soft); }
 
-/* tables */
-.tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
-th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 500; background: var(--surface-2); white-space: nowrap; }
-tbody tr:last-child td { border-bottom: 0; }
-td:first-child { font-weight: 600; }
-td .m { color: var(--muted); display: block; font-size: 0.86rem; font-weight: 400; }
-.vs td:nth-child(2) { color: var(--muted); }
-.vs td:nth-child(3) { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+/* rules + done */
+.rules { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; counter-reset: r; }
+.rules li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 12px 50px; position: relative; }
+.rules li::before { counter-increment: r; content: counter(r); position: absolute; left: 14px; top: 12px; width: 24px; height: 24px; border-radius: 6px; background: var(--obs-soft); color: var(--obs); font-family: var(--font-mono); font-size: 0.8rem; display: grid; place-items: center; }
+.done { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.done li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 12px 50px; position: relative; }
+.done li::before { content: "✓"; position: absolute; left: 14px; top: 12px; width: 24px; height: 24px; border-radius: 6px; background: var(--ok-soft); color: var(--ok); font-weight: 700; display: grid; place-items: center; }
+.done b, .rules b { display: block; }
+.done span, .rules span { color: var(--muted); font-size: 0.93rem; }
+.decide { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.decide .card { border-top: 4px solid var(--gold); }
+footer { padding-block: 30px 46px; color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--line); }
 
-/* architecture bands */
-.arch { display: grid; gap: 10px; }
-.band { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
-.band > .lbl { padding: 14px 16px; background: var(--c-soft); border-right: 3px solid var(--c); display: flex; flex-direction: column; gap: 2px; }
-.band > .lbl b { font-family: var(--font-display); font-size: 1.1rem; color: var(--c); }
-.band > .lbl span { font-size: 0.8rem; color: var(--muted); }
-.band > .items { padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.chip { font-size: 0.86rem; padding: 5px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); white-space: nowrap; }
-.chip b { font-weight: 600; }
-.chip small { color: var(--muted); }
-.flowrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.flowrow .ar { color: var(--muted); }
-.B-iam { --c: var(--iam); --c-soft: var(--iam-soft); } .B-obs { --c: var(--obs); --c-soft: var(--obs-soft); }
-.B-plat { --c: var(--plat); --c-soft: var(--plat-soft); } .B-pipe { --c: var(--bronze); --c-soft: var(--bronze-soft); }
-.B-del { --c: var(--gold); --c-soft: var(--gold-soft); }
-.chip.br { background: var(--bronze-soft); border-color: transparent; } .chip.si { background: var(--silver-soft); border-color: transparent; } .chip.go { background: var(--gold-soft); border-color: transparent; }
+.pic { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+.pic [data-id] { transition: opacity .35s ease; }
+.pic .dim { opacity: .14; }
+.pic .d1 { font-size: 16px; font-weight: 600; fill: var(--ink); }
+.pic .d2 { font-size: 13px; fill: var(--muted); }
+.pic .d3 { font-size: 12.5px; fill: var(--ink); }
+.pic .mut { fill: var(--muted); } .pic .acc { fill: var(--accent); } .pic .bad { fill: var(--warn); }
+.pic .mono { font-family: var(--font-mono); font-size: 15px; }
+.pic .hdr { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; fill: var(--muted); }
+.pic rect { stroke-width: 1.4; }
+.pic .cfg { fill: var(--surface-2); stroke: var(--muted); stroke-dasharray: 5 4; }
+.pic .orch { fill: var(--accent-soft); stroke: var(--accent); }
+.pic .src { fill: var(--surface-2); stroke: var(--line); }
+.pic .ld { fill: var(--bronze-soft); stroke: var(--bronze); } .pic .ld2 { fill: var(--surface-2); stroke: var(--bronze); }
+.pic .bq { fill: none; stroke: var(--line); stroke-dasharray: 6 4; }
+.pic .br { fill: var(--bronze-soft); stroke: var(--bronze); } .pic .si { fill: var(--silver-soft); stroke: var(--silver); } .pic .go { fill: var(--gold-soft); stroke: var(--gold); }
+.pic .use { fill: var(--surface); stroke: var(--line); } .pic .use2 { fill: var(--iam-soft); stroke: var(--iam); stroke-dasharray: 4 3; }
+.pic .iamb { fill: var(--iam-soft); stroke: var(--iam); } .pic .monb { fill: var(--obs-soft); stroke: var(--obs); } .pic .delb { fill: var(--gold-soft); stroke: var(--gold); }
+.pic .flow { fill: none; stroke: var(--ink); stroke-width: 1.7; } .pic .ctl { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.pic .ahf { fill: var(--ink); } .pic .ahcf { fill: var(--accent); } .pic .gate { fill: var(--warn); }
+.pic .dn circle, .pic .bn circle, .pic .num circle { fill: var(--ink); }
+.pic .dn text, .pic .bn text, .pic .num text { fill: var(--surface); font-family: var(--font-mono); font-size: 13px; font-weight: 500; }
+.pic.day .bn, .pic.build .dn { display: none; }
 
-/* architecture diagram */
-.archwrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 10px; }
-.archsvg { display: block; width: 100%; min-width: 980px; height: auto; font-family: var(--font-body); }
-.archsvg .t1 { font-size: 15px; font-weight: 600; fill: var(--ink); }
-.archsvg .t2 { font-size: 12.5px; fill: var(--muted); }
-.archsvg .t3 { font-size: 12px; fill: var(--ink); }
-.archsvg .small { font-size: 11.5px; }
-.archsvg .mono { font-family: var(--font-mono); font-size: 14px; }
-.archsvg .hdr { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .08em; fill: var(--muted); }
-.archsvg .lbl { fill: var(--muted); }
-.archsvg rect { stroke-width: 1.3; }
-.archsvg .cfg { fill: var(--surface-2); stroke: var(--muted); stroke-dasharray: 5 4; }
-.archsvg .orch { fill: var(--accent-soft); stroke: var(--accent); }
-.archsvg .src { fill: var(--surface-2); stroke: var(--line); }
-.archsvg .evt { fill: var(--accent-soft); stroke: var(--accent); stroke-dasharray: 4 3; }
-.archsvg .ing { fill: var(--bronze-soft); stroke: var(--bronze); }
-.archsvg .ing2 { fill: var(--surface-2); stroke: var(--bronze); }
-.archsvg .br { fill: var(--bronze-soft); stroke: var(--bronze); }
-.archsvg .opsb { fill: var(--obs-soft); stroke: var(--obs); }
-.archsvg .si { fill: var(--silver-soft); stroke: var(--silver); }
-.archsvg .go { fill: var(--gold-soft); stroke: var(--gold); }
-.archsvg .use { fill: var(--surface); stroke: var(--line); }
-.archsvg .use2 { fill: var(--iam-soft); stroke: var(--iam); stroke-dasharray: 4 3; }
-.archsvg .flow { fill: none; stroke: var(--ink); stroke-width: 1.6; }
-.archsvg .ctl { fill: none; stroke: var(--accent); stroke-width: 1.4; stroke-dasharray: 5 4; }
-.archsvg .ahf { fill: var(--ink); } .archsvg .ahcf { fill: var(--accent); }
-.archsvg .gate { fill: var(--warn); }
-.archsvg .num circle { fill: var(--ink); } .archsvg .num text { fill: var(--surface); font-family: var(--font-mono); font-size: 12px; font-weight: 500; }
-.archsvg .band { fill: var(--surface); stroke: var(--line); }
-.archsvg .bandl { stroke: none; }
-.archsvg .bandl.B3 { fill: var(--plat-soft); } .archsvg .bandl.B2 { fill: var(--obs-soft); } .archsvg .bandl.B1 { fill: var(--iam-soft); } .archsvg .bandl.B7 { fill: var(--gold-soft); }
-.archsvg .bandt { font-size: 16px; }
-.archsvg .chip { fill: var(--surface-2); stroke: var(--line); }
-.archcap { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: space-between; margin-top: 10px; font-size: 0.9rem; color: var(--muted); }
-
-/* stages */
-.stages { display: grid; gap: 12px; counter-reset: s; }
-.stage { display: grid; grid-template-columns: 56px minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
-.stage .n { background: var(--c-soft); color: var(--c); font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; display: grid; place-items: center; border-right: 1px solid var(--line); }
-.stage > div:not(.n) { padding: 14px 16px; border-right: 1px solid var(--line); min-width: 0; }
-.stage > div:last-child { border-right: 0; }
-.stage h3 { font-size: 1.12rem; margin-bottom: 4px; }
-.stage p, .stage li { font-size: 0.9rem; color: var(--muted); }
-.stage ul { padding-left: 16px; display: grid; gap: 2px; }
-.stage .cp { display: inline-block; margin-top: 8px; font-family: var(--font-mono); font-size: 0.72rem; padding: 2px 8px; border-radius: 6px; background: var(--you-soft); color: var(--you); }
-.S-0 { --c: var(--muted); --c-soft: var(--surface-2); } .S-1 { --c: var(--iam); --c-soft: var(--iam-soft); } .S-2 { --c: var(--obs); --c-soft: var(--obs-soft); }
-.S-3 { --c: var(--plat); --c-soft: var(--plat-soft); } .S-4 { --c: var(--bronze); --c-soft: var(--bronze-soft); } .S-5 { --c: var(--silver); --c-soft: var(--silver-soft); }
-.S-6 { --c: var(--gold); --c-soft: var(--gold-soft); } .S-7 { --c: var(--ok); --c-soft: var(--ok-soft); }
-.gate { text-align: center; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); letter-spacing: .05em; }
-
-/* config explorer */
-.cfg { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-pre.code { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 0; overflow: auto; max-height: 620px; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.55; }
-pre.code .blk { display: block; padding: 0 16px; border-left: 3px solid transparent; cursor: pointer; }
-pre.code .blk:hover { background: var(--surface-2); }
-pre.code .blk.on { background: var(--accent-soft); border-left-color: var(--accent); }
-.tk { color: var(--accent); } .ts { color: var(--bronze); } .tn { color: var(--agent); }
-.readers { position: sticky; top: 76px; display: grid; gap: 10px; }
-.readers h3 { font-size: 1.3rem; }
-.readers .who { display: grid; gap: 8px; }
-.readers .who div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface); font-size: 0.92rem; }
-.readers .who b { display: block; font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: .05em; text-transform: uppercase; color: var(--agent); }
-.readers .hint { font-size: 0.85rem; color: var(--muted); }
-pre.snip { margin: 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.5; }
-.snips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
-.snips .card { display: grid; gap: 8px; }
-
-/* timeline + dag */
-.day { position: relative; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 18px 16px 14px; overflow-x: auto; }
-.day .track { display: grid; grid-template-columns: repeat(8, minmax(110px, 1fr)); gap: 8px; min-width: 900px; }
-.day .ev { border-radius: 10px; padding: 8px 10px; font-size: 0.84rem; background: var(--surface-2); border: 1px solid var(--line); }
-.day .ev b { display: block; font-family: var(--font-mono); font-size: 0.76rem; color: var(--accent); }
-.day .ev.ing { background: var(--bronze-soft); border-color: transparent; } .day .ev.tr { background: var(--silver-soft); border-color: transparent; }
-.day .ev.gd { background: var(--gold-soft); border-color: transparent; } .day .ev.ok { background: var(--ok-soft); border-color: transparent; }
-.dag { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 16px; overflow-x: auto; }
-.dag .row { display: grid; grid-template-columns: 1fr 24px 1.3fr 24px 1fr 24px 1fr 24px 1fr 24px 1fr; align-items: center; gap: 4px; min-width: 980px; }
-.dag .t { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font-family: var(--font-mono); font-size: 0.76rem; background: var(--surface-2); }
-.dag .t small { display: block; font-family: var(--font-body); color: var(--muted); font-size: 0.76rem; }
-.dag .stack { display: grid; gap: 6px; }
-.dag .ar { text-align: center; color: var(--muted); }
-.dag .t.gate { background: var(--warn-soft); border-color: transparent; color: var(--ink); text-align: left; }
-.dag .t.df { background: var(--bronze-soft); border-color: transparent; }
-
-/* guardrails */
-.guard h3 { display: flex; align-items: center; gap: 8px; }
-.guard h3 .dot { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
-.guard ul { list-style: none; padding: 0; display: grid; gap: 8px; }
-.guard li { font-size: 0.92rem; color: var(--ink); padding-left: 14px; position: relative; }
-.guard li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
-.guard li span { color: var(--muted); }
-
-.tree { margin: 0; font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.6; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; overflow-x: auto; }
-.tree .c { color: var(--muted); }
-.prompt { border-left: 4px solid var(--you); background: var(--you-soft); border-radius: 0 12px 12px 0; padding: 16px 20px; display: grid; gap: 10px; font-size: 0.98rem; }
-.prompt > b { font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: .06em; text-transform: uppercase; color: var(--you); font-weight: 500; }
-.done { list-style: none; padding: 0; display: grid; gap: 10px; }
-.done li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 0.98rem; }
-.done li::before { content: "✓"; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--ok-soft); color: var(--ok); font-weight: 700; }
-.done li span { color: var(--muted); display: block; font-size: 0.9rem; }
-footer { padding-block: 32px 48px; color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--line); }
-
-@media (max-width: 900px) {
-  .grid3, .grid4, .cfg, .snips, .grid2 { grid-template-columns: minmax(0, 1fr); }
-  .stage { grid-template-columns: 44px minmax(0, 1fr); }
-  .stage > div:not(.n) { grid-column: 2; border-right: 0; border-top: 1px solid var(--line); }
-  .stage > div:nth-child(2) { border-top: 0; }
-  .stage .n { grid-row: span 3; }
-  .band { grid-template-columns: minmax(0, 1fr); }
-  .band > .lbl { border-right: 0; border-bottom: 3px solid var(--c); }
-  .readers { position: static; }
+@media (max-width: 980px) {
+  .vbody { grid-template-columns: minmax(0, 1fr); }
+  .explain { grid-template-columns: minmax(0, 1fr); min-height: 0; } .explain p, .explain .check, .explain .k, .explain h3 { grid-column: 1; grid-row: auto; }
+  .ideas, .cfgwrap, .rules, .done, .decide { grid-template-columns: minmax(0, 1fr); }
+  .swap div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .swap .to { display: none; }
   .nav { display: none; }
+  .nextprev { margin-left: 0; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .pic [data-id] { transition: none; } }
 </style>
 </head>
 <body id="top">
 
-<header class="topbar">
-  <div class="wrap">
-    <a class="brand" href="#top">EIE <span>on GCP</span></a>
-    <nav class="nav" aria-label="Sections">
-      <a href="index.html">← Slides</a>
-      <a href="#shift">What changes</a>
-      <a href="#arch">Architecture</a>
-      <a href="#order">Build order</a>
-      <a href="#iam">IAM</a>
-      <a href="#monitor">Monitoring</a>
-      <a href="#config">Config</a>
-      <a href="#dataflow">Dataflow</a>
-      <a href="#orchestrate">Airflow</a>
-      <a href="#guard">Guardrails</a>
-      <a href="#done">Done means</a>
-    </nav>
-    <button class="icon-btn" id="themeBtn" aria-label="Switch light or dark theme" title="Light / dark">◐</button>
-  </div>
-</header>
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="#top">EIE <span>on GCP</span></a>
+  <nav class="nav" aria-label="Sections">
+    <a href="index.html">← Slides</a>
+    <a href="#picture">The picture</a>
+    <a href="#words">The tools</a>
+    <a href="#config">Settings file</a>
+    <a href="#access">Who can do what</a>
+    <a href="#watch">What's watched</a>
+    <a href="#rules">Guardrails</a>
+    <a href="#done">Done means</a>
+  </nav>
+  <button class="icon-btn" id="themeBtn" aria-label="Switch light or dark theme" title="Light / dark">◐</button>
+</div></header>
 
 <main class="wrap">
 
 <div class="hero">
-  <span class="eyebrow">Pipeline as Prompt · production grade</span>
-  <h1>One prompt stands up a real platform, then the pipeline runs itself</h1>
-  <p class="lede">The prompt doesn't stop at code on a laptop. The agent builds real GCP infrastructure as code, in the order an expert would: identity and guardrails first, monitoring second, then the platform, then a pipeline defined by one config file. Cloud Composer (Airflow) schedules it, Dataflow runs the heavy loads, dbt builds Silver and Gold. After the build there's no AI at run time.</p>
-  <div class="status"><span class="pill warn">Design for review · not built yet</span><span class="pill">Extends POC 1 (2 Dec 2026)</span><span class="pill">eie-gcp · asia-south1</span><span class="pill">synthetic data</span></div>
+  <span class="eyebrow">Pipeline as Prompt · the production version</span>
+  <h1>One prompt builds the cloud setup. Then the pipeline runs itself, every day.</h1>
+  <p class="lede">Today the prompt builds a pipeline that an engineer runs from a laptop. The production version goes further: the agent also builds the Google Cloud setup it runs on, safely and as code. After that, the pipeline runs on its own every morning, with no laptop, no button and no AI.</p>
+  <span class="pill">A design for review · not built yet</span>
+  <div class="ideas">
+    <div class="idea"><i>IDEA 1</i><b>Safe from the start</b><span>Access rules, guardrails and alerts are built first. No data moves until they exist.</span></div>
+    <div class="idea"><i>IDEA 2</i><b>One settings file</b><span><code>pipeline.json</code> says what to load, when, and which checks to run. Change the file, not the code.</span></div>
+    <div class="idea"><i>IDEA 3</i><b>Runs itself</b><span>Google Cloud runs it every day: Composer schedules, Dataflow loads, dbt builds the answer.</span></div>
+  </div>
 </div>
 
-<!-- ============================================================ 1 -->
-<section class="sec" id="shift">
-  <div class="sec-h"><span class="num">01 · What changes</span>
-    <h2>From "a pipeline that runs" to "a platform that runs the pipeline"</h2>
-    <p>POC 1 proved the agent can design and build a correct, idempotent ingest. Production needs more than correct SQL: where it runs, who it runs as, who gets told when it breaks, and how the whole thing is rebuilt from git.</p>
-  </div>
-  <div class="tw"><table class="vs">
-    <thead><tr><th>Concern</th><th>POC today</th><th>Production design</th></tr></thead>
-    <tbody>
-      <tr><td>Where it runs</td><td><code>./run.sh</code> on an engineer's machine</td><td><b>Cloud Composer 3 (Airflow)</b> orchestrates; <b>Dataflow</b> Flex Templates run the loads; <b>Cloud Run jobs</b> run dbt and the PDF reader</td></tr>
-      <tr><td>Infrastructure</td><td>Setup scripts plus a one-time admin step</td><td><b>Terraform</b> for every resource, state in a versioned bucket; nothing created in the console</td></tr>
-      <tr><td>Scheduling</td><td>None (run by hand)</td><td>Cron from config (05:30 IST daily) plus <b>event triggers</b> when a badge file or a new policy PDF lands</td></tr>
-      <tr><td>Configuration</td><td><code>pipeline.env</code> with names</td><td><b><code>pipeline.json</code></b> defines sources, engines, schedules, SLAs, quality gates; validated by a JSON Schema; read by Terraform, Airflow, Dataflow and dbt</td></tr>
-      <tr><td>Identity</td><td>One service account for everything</td><td><b>One identity per job</b>, scoped to its datasets and buckets; CI deploys through Workload Identity Federation; no keys anywhere</td></tr>
-      <tr><td>Monitoring</td><td>A run-log table</td><td><b>Alerts, SLOs, dashboards and budgets built first</b>, before any data moves, and each alert fired once in a drill</td></tr>
-      <tr><td>Guardrails</td><td>Rules in <code>AGENTS.md</code></td><td>Those rules, plus org policies, policy-as-code checks in CI, query byte caps, budgets and a reviewed <code>terraform plan</code> for every change</td></tr>
-      <tr><td>Delivery</td><td>Commits to git</td><td><b>CI/CD:</b> pull request → plan, tests, policy scan → approval → apply</td></tr>
-      <tr><td>Proof</td><td>Counts match; a re-run adds 0</td><td>Plus: destroy and rebuild from git, a failure drill, a backfill, and a new source added by editing config only</td></tr>
-    </tbody>
-  </table></div>
-  <div class="callout"><b>What stays the same:</b> the AI works at build time only. It writes Terraform, config, Beam pipelines, DAGs and dbt models, and a person approves every plan. At run time, Composer runs reviewed code on a schedule. Bronze stays an exact copy; Gold still reads its thresholds from rules HR approved.</div>
-</section>
-
-<!-- ============================================================ 2 -->
-<section class="sec" id="arch">
-  <div class="sec-h"><span class="num">02 · Architecture</span>
-    <h2>The architecture flow</h2>
-    <p>Data flows left to right: three sources, four loads chosen per source, then Bronze, Silver and Gold, then HR and the Copilot. Composer, driven by <code>pipeline.json</code>, runs it on a schedule and on file events. Underneath sit the layers the agent builds first: foundation, then observability, then the platform. Data only moves once identity, guardrails and alerts are live.</p>
-  </div>
-  <figure class="archfig" style="margin:0">
-    <div class="archwrap"><svg class="archsvg" viewBox="0 0 1400 1000" role="img" aria-labelledby="archT archD" xmlns="http://www.w3.org/2000/svg"><title id="archT">Production architecture flow</title><desc id="archD">Sources in Cloud SQL and Cloud Storage are loaded by Dataflow, BigQuery and a Cloud Run job into bronze_hr; dbt builds silver_hr and gold_hr for HR leads and the Decision Copilot. Cloud Composer runs it on a schedule and on file events, driven by pipeline.json. Underneath: platform, observability and foundation layers, and a delivery path from pull request to apply.</desc><defs>
-<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" class="ahf"/></marker>
-<marker id="ahc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" class="ahcf"/></marker>
-</defs><rect x="225" y="14" width="975" height="46" rx="10" class="cfg"/><text x="240" y="43" class="t1 mono" text-anchor="start">config/pipeline.json</text><text x="420" y="43" class="t2" text-anchor="start">sources · engine and trigger per source · schedule · SLAs · quality gates · cost caps</text><text x="1190" y="43" class="t2 small" text-anchor="end">read by Terraform, Airflow, Dataflow, dbt</text><path d="M712 60 L712 80" class="ctl" marker-end="url(#ahc)"/><rect x="225" y="84" width="975" height="66" rx="10" class="orch"/><text x="237" y="108" class="t1" text-anchor="start">Cloud Composer 3 · Airflow DAG hr_attendance, generated from pipeline.json</text><text x="237" y="127" class="t2" text-anchor="start">schedule 05:30 IST + file events  ·  validate → load (parallel) → gate: reconcile → dbt Silver → gate: quarantine → dbt Gold + tests → publish</text><g class="num"><circle cx="1184" cy="100" r="11"/><text x="1184" y="104.5" text-anchor="middle">6</text></g><text x="22" y="178" class="hdr" text-anchor="start">SOURCES</text><text x="372" y="178" class="hdr" text-anchor="start">INGEST</text><text x="602" y="178" class="hdr" text-anchor="start">BRONZE</text><text x="827" y="178" class="hdr" text-anchor="start">SILVER</text><text x="1072" y="178" class="hdr" text-anchor="start">GOLD</text><text x="1257" y="178" class="hdr" text-anchor="start">USE</text><g class="num"><circle cx="438" cy="174" r="11"/><text x="438" y="178.5" text-anchor="middle">4</text></g><g class="num"><circle cx="892" cy="174" r="11"/><text x="892" y="178.5" text-anchor="middle">5</text></g><g class="num"><circle cx="1120" cy="174" r="11"/><text x="1120" y="178.5" text-anchor="middle">5</text></g><rect x="20" y="190" width="180" height="84" rx="10" class="src"/><text x="32" y="214" class="t1" text-anchor="start">Cloud SQL · hr-ops</text><text x="32" y="233" class="t2" text-anchor="start">hris: employees,</text><text x="32" y="251" class="t2" text-anchor="start">departments · private IP</text><rect x="20" y="330" width="180" height="70" rx="10" class="src"/><text x="32" y="354" class="t1" text-anchor="start">Cloud Storage</text><text x="32" y="373" class="t2" text-anchor="start">badge/dt=…/events.jsonl</text><rect x="20" y="440" width="180" height="70" rx="10" class="src"/><text x="32" y="464" class="t1" text-anchor="start">Cloud Storage</text><text x="32" y="483" class="t2" text-anchor="start">policy/*.pdf</text><rect x="230" y="298" width="112" height="50" rx="10" class="evt"/><text x="242" y="322" class="t1" text-anchor="start">Pub/Sub</text><text x="242" y="341" class="t2" text-anchor="start">file landed</text><rect x="370" y="190" width="200" height="62" rx="10" class="ing"/><text x="382" y="214" class="t1" text-anchor="start">Dataflow · JDBC</text><text x="382" y="233" class="t2" text-anchor="start">employees · watermark</text><rect x="370" y="264" width="200" height="54" rx="10" class="ing2"/><text x="382" y="288" class="t1" text-anchor="start">BigQuery federated</text><text x="382" y="307" class="t2" text-anchor="start">departments (8 rows)</text><rect x="370" y="330" width="200" height="62" rx="10" class="ing"/><text x="382" y="354" class="t1" text-anchor="start">Dataflow · JSONL</text><text x="382" y="373" class="t2" text-anchor="start">new files · dead-letter</text><rect x="370" y="420" width="200" height="62" rx="10" class="ing2"/><text x="382" y="444" class="t1" text-anchor="start">Cloud Run job · pypdf</text><text x="382" y="463" class="t2" text-anchor="start">new PDF versions</text><rect x="600" y="190" width="160" height="292" rx="10" class="br"/><text x="612" y="214" class="t1" text-anchor="start">bronze_hr</text><text x="612" y="233" class="t2" text-anchor="start">exact copy</text><text x="612" y="251" class="t2" text-anchor="start">append-only</text><text x="612" y="269" class="t2" text-anchor="start"></text><text x="612" y="287" class="t2" text-anchor="start">hris__employees</text><text x="612" y="305" class="t2" text-anchor="start">hris__departments</text><text x="612" y="323" class="t2" text-anchor="start">badge__events</text><text x="612" y="341" class="t2" text-anchor="start">badge__events_dlq</text><text x="612" y="359" class="t2" text-anchor="start">policy__documents</text><rect x="600" y="494" width="160" height="52" rx="10" class="opsb"/><text x="612" y="518" class="t1" text-anchor="start">ops_hr</text><text x="612" y="537" class="t2" text-anchor="start">manifest · run log</text><rect x="825" y="190" width="180" height="292" rx="10" class="si"/><text x="837" y="214" class="t1" text-anchor="start">silver_hr</text><text x="837" y="233" class="t2" text-anchor="start">clean · typed</text><text x="837" y="251" class="t2" text-anchor="start">matched</text><text x="837" y="269" class="t2" text-anchor="start"></text><text x="837" y="287" class="t2" text-anchor="start">stg_employees</text><text x="837" y="305" class="t2" text-anchor="start">stg_departments</text><text x="837" y="323" class="t2" text-anchor="start">stg_badge_events</text><text x="837" y="341" class="t2" text-anchor="start">int_attendance_events</text><text x="837" y="359" class="t2" text-anchor="start">quarantine_badge_events</text><text x="837" y="377" class="t2" text-anchor="start"></text><text x="837" y="395" class="t2" text-anchor="start">policy_rules</text><text x="837" y="413" class="t2" text-anchor="start">(seed, HR-approved)</text><rect x="1070" y="190" width="160" height="292" rx="10" class="go"/><text x="1082" y="214" class="t1" text-anchor="start">gold_hr</text><text x="1082" y="233" class="t2" text-anchor="start">the answer</text><text x="1082" y="251" class="t2" text-anchor="start">star schema</text><text x="1082" y="269" class="t2" text-anchor="start"></text><text x="1082" y="287" class="t2" text-anchor="start">dim_employee</text><text x="1082" y="305" class="t2" text-anchor="start">fct_daily_attendance</text><text x="1082" y="323" class="t2" text-anchor="start">attendance_compliance</text><text x="1082" y="341" class="t2" text-anchor="start"></text><text x="1082" y="359" class="t2" text-anchor="start">PII under</text><text x="1082" y="377" class="t2" text-anchor="start">policy tags</text><rect x="1255" y="200" width="130" height="66" rx="10" class="use"/><text x="1267" y="224" class="t1" text-anchor="start">HR leads</text><text x="1267" y="243" class="t2" text-anchor="start">monthly report</text><rect x="1255" y="282" width="130" height="66" rx="10" class="use"/><text x="1267" y="306" class="t1" text-anchor="start">Decision Copilot</text><text x="1267" y="325" class="t2" text-anchor="start">live questions</text><rect x="1255" y="364" width="130" height="84" rx="10" class="use2"/><text x="1267" y="388" class="t1" text-anchor="start">hr-pii-readers</text><text x="1267" y="407" class="t2" text-anchor="start">only this group</text><text x="1267" y="425" class="t2" text-anchor="start">sees names, emails</text><path d="M200 222 C 285 222, 285 221, 366 221" class="flow" marker-end="url(#ah)"/><path d="M200 250 C 285 250, 285 291, 366 291" class="flow" marker-end="url(#ah)"/><path d="M200 365 L366 361" class="flow" marker-end="url(#ah)"/><path d="M200 475 C 285 475, 285 451, 366 451" class="flow" marker-end="url(#ah)"/><path d="M570 221 L596 221" class="flow" marker-end="url(#ah)"/><path d="M570 291 L596 291" class="flow" marker-end="url(#ah)"/><path d="M570 361 L596 361" class="flow" marker-end="url(#ah)"/><path d="M570 451 L596 451" class="flow" marker-end="url(#ah)"/><path d="M760 336 L821 336" class="flow" marker-end="url(#ah)"/><path d="M1005 336 L1066 336" class="flow" marker-end="url(#ah)"/><path d="M1230 233 L1251 233" class="flow" marker-end="url(#ah)"/><path d="M1230 315 L1251 315" class="flow" marker-end="url(#ah)"/><path d="M1230 400 L1251 400" class="flow" marker-end="url(#ah)"/><text x="792" y="328" class="t3 lbl" text-anchor="middle">dbt</text><text x="1037" y="328" class="t3 lbl" text-anchor="middle">dbt</text><path d="M792 352 l7 7 -7 7 -7 -7z" class="gate"/><path d="M1037 352 l7 7 -7 7 -7 -7z" class="gate"/><text x="792" y="384" class="t3 lbl" text-anchor="middle">gate</text><text x="1037" y="384" class="t3 lbl" text-anchor="middle">gate</text><path d="M200 346 L228 330" class="ctl" marker-end="url(#ahc)"/><path d="M200 452 C 250 452, 286 400, 286 352" class="ctl" marker-end="url(#ahc)"/><path d="M286 298 L286 154" class="ctl" marker-end="url(#ahc)"/><text x="294" y="206" class="t3 lbl" text-anchor="start">starts a run</text><path d="M470 150 L470 186" class="ctl" marker-end="url(#ahc)"/><text x="478" y="172" class="t3 lbl" text-anchor="start">launches</text><path d="M792 150 L792 312" class="ctl" marker-end="url(#ahc)"/><path d="M1037 150 L1037 312" class="ctl" marker-end="url(#ahc)"/><rect x="20" y="566" width="1360" height="84" rx="12" class="band B3"/><rect x="20" y="566" width="178" height="84" rx="12" class="bandl B3"/><g class="num"><circle cx="42" cy="592" r="11"/><text x="42" y="596.5" text-anchor="middle">3</text></g><text x="60" y="597" class="t1 bandt" text-anchor="start">Platform</text><text x="34" y="618" class="t2" text-anchor="start">where it runs</text><rect x="214" y="580" width="148" height="27" rx="7" class="chip"/><text x="225" y="598.5" class="t3" text-anchor="start">Composer environment</text><rect x="370" y="580" width="242" height="27" rx="7" class="chip"/><text x="381" y="598.5" class="t3" text-anchor="start">BigQuery: 4 datasets + PII taxonomy</text><rect x="620" y="580" width="248" height="27" rx="7" class="chip"/><text x="631" y="598.5" class="t3" text-anchor="start">GCS: raw · dataflow-temp (lifecycle)</text><rect x="876" y="580" width="166" height="27" rx="7" class="chip"/><text x="887" y="598.5" class="t3" text-anchor="start">Dataflow Flex Templates</text><rect x="1050" y="580" width="179" height="27" rx="7" class="chip"/><text x="1061" y="598.5" class="t3" text-anchor="start">Artifact Registry: images</text><rect x="214" y="614" width="154" height="27" rx="7" class="chip"/><text x="225" y="632.5" class="t3" text-anchor="start">Pub/Sub notifications</text><rect x="376" y="614" width="110" height="27" rx="7" class="chip"/><text x="387" y="632.5" class="t3" text-anchor="start">Cloud Run jobs</text><rect x="20" y="662" width="1360" height="84" rx="12" class="band B2"/><rect x="20" y="662" width="178" height="84" rx="12" class="bandl B2"/><g class="num"><circle cx="42" cy="688" r="11"/><text x="42" y="692.5" text-anchor="middle">2</text></g><text x="60" y="693" class="t1 bandt" text-anchor="start">Observability</text><text x="34" y="714" class="t2" text-anchor="start">built before data</text><rect x="214" y="676" width="437" height="27" rx="7" class="chip"/><text x="225" y="694.5" class="t3" text-anchor="start">Alerts: task failed · Gold late (08:00 SLO) · Dataflow · reconcile</text><rect x="659" y="676" width="255" height="27" rx="7" class="chip"/><text x="670" y="694.5" class="t3" text-anchor="start">quarantine · late file · schema drift</text><rect x="922" y="676" width="148" height="27" rx="7" class="chip"/><text x="933" y="694.5" class="t3" text-anchor="start">Logging + audit logs</text><rect x="1078" y="676" width="78" height="27" rx="7" class="chip"/><text x="1089" y="694.5" class="t3" text-anchor="start">Dashboard</text><rect x="1164" y="676" width="154" height="27" rx="7" class="chip"/><text x="1175" y="694.5" class="t3" text-anchor="start">Budget 50 / 90 / 100%</text><rect x="214" y="710" width="148" height="27" rx="7" class="chip"/><text x="225" y="728.5" class="t3" text-anchor="start">All alerts → on-call</text><rect x="20" y="758" width="1360" height="84" rx="12" class="band B1"/><rect x="20" y="758" width="178" height="84" rx="12" class="bandl B1"/><g class="num"><circle cx="42" cy="784" r="11"/><text x="42" y="788.5" text-anchor="middle">1</text></g><text x="60" y="789" class="t1 bandt" text-anchor="start">Foundation</text><text x="34" y="810" class="t2" text-anchor="start">identity · guardrails</text><rect x="214" y="772" width="374" height="27" rx="7" class="chip"/><text x="225" y="790.5" class="t3" text-anchor="start">sa-orchestrator · sa-ingest · sa-transform · sa-deployer</text><rect x="596" y="772" width="185" height="27" rx="7" class="chip"/><text x="607" y="790.5" class="t3" text-anchor="start">Workload Identity: no keys</text><rect x="789" y="772" width="185" height="27" rx="7" class="chip"/><text x="800" y="790.5" class="t3" text-anchor="start">Private VPC: no public IPs</text><rect x="982" y="772" width="110" height="27" rx="7" class="chip"/><text x="993" y="790.5" class="t3" text-anchor="start">Secret Manager</text><rect x="1100" y="772" width="91" height="27" rx="7" class="chip"/><text x="1111" y="790.5" class="t3" text-anchor="start">Policy tags</text><rect x="214" y="806" width="173" height="27" rx="7" class="chip"/><text x="225" y="824.5" class="t3" text-anchor="start">Org policies / CI checks</text><rect x="395" y="806" width="135" height="27" rx="7" class="chip"/><text x="406" y="824.5" class="t3" text-anchor="start">Byte caps · quotas</text><rect x="20" y="868" width="1360" height="84" rx="12" class="band B7"/><rect x="20" y="868" width="178" height="84" rx="12" class="bandl B7"/><g class="num"><circle cx="42" cy="894" r="11"/><text x="42" y="898.5" text-anchor="middle">7</text></g><text x="60" y="899" class="t1 bandt" text-anchor="start">Delivery</text><text x="34" y="920" class="t2" text-anchor="start">how changes ship</text><rect x="214" y="882" width="261" height="27" rx="7" class="chip"/><text x="225" y="900.5" class="t3" text-anchor="start">AI agent: writes code, plans, opens PR</text><text x="485" y="901" class="t2" text-anchor="start">→</text><rect x="505" y="882" width="78" height="27" rx="7" class="chip"/><text x="516" y="900.5" class="t3" text-anchor="start">GitHub PR</text><text x="593" y="901" class="t2" text-anchor="start">→</text><rect x="613" y="882" width="129" height="27" rx="7" class="chip"/><text x="624" y="900.5" class="t3" text-anchor="start">Cloud Build (WIF)</text><text x="752" y="901" class="t2" text-anchor="start">→</text><rect x="772" y="882" width="236" height="27" rx="7" class="chip"/><text x="783" y="900.5" class="t3" text-anchor="start">plan · checkov · infracost · tests</text><text x="1018" y="901" class="t2" text-anchor="start">→</text><rect x="1038" y="882" width="72" height="27" rx="7" class="chip"/><text x="1049" y="900.5" class="t3" text-anchor="start">approval</text><text x="1120" y="901" class="t2" text-anchor="start">→</text><rect x="1140" y="882" width="185" height="27" rx="7" class="chip"/><text x="1151" y="900.5" class="t3" text-anchor="start">apply: infra, DAGs, images</text><path d="M24 978 L64 978" class="flow" marker-end="url(#ah)"/><text x="74" y="982" class="t3" text-anchor="start">data</text><path d="M124 978 L164 978" class="ctl" marker-end="url(#ahc)"/><text x="174" y="982" class="t3" text-anchor="start">control, trigger or config</text><g class="num"><circle cx="352" cy="978" r="11"/><text x="352" y="982.5" text-anchor="middle">1</text></g><text x="370" y="982" class="t3" text-anchor="start">build stage: 1 foundation → 2 observability → 3 platform → 4 ingest → 5 rules, Silver, Gold → 6 orchestration → 7 delivery</text></svg></div>
-    <figcaption class="archcap"><span>Read it left to right for the data, bottom up for the build order. The numbers match the eight build stages below.</span><a href="assets/production-architecture.png">Open as an image (PNG)</a></figcaption>
-  </figure>
-</section>
-
-<!-- ============================================================ 3 -->
-<section class="sec" id="order">
-  <div class="sec-h"><span class="num">03 · Build order</span>
-    <h2>Eight stages, each ending at a checkpoint</h2>
-    <p>The same idea as POC 1, with infrastructure in front. At every infrastructure stage the agent shows a <code>terraform plan</code> and waits. A plan is the clearest thing a person can approve: every resource, every permission, before it exists.</p>
-  </div>
-  <div class="stages">
-    <div class="stage S-0"><div class="n">0</div>
-      <div><h3>Discover and design</h3><p>Read only. Profile the sources; inventory the project (APIs, IAM, existing resources, quotas, billing type). Propose the architecture and a first <code>pipeline.json</code>.</p><span class="cp">checkpoint 0 · design + config</span></div>
-      <div><span class="k">Writes</span><ul><li><code>docs/source_inventory.md</code></li><li><code>docs/design.md</code> with data contracts</li><li><code>config/pipeline.json</code> draft + schema</li></ul></div>
-      <div><span class="k">Proof</span><ul><li>Volumes, keys, issues with counts</li><li>Engine chosen per source, with the reason</li></ul></div></div>
-    <div class="stage S-1"><div class="n">1</div>
-      <div><h3>Foundation: identity and guardrails</h3><p>State bucket, APIs, one service account per job with dataset-level roles, Workload Identity Federation for CI, private network, Cloud SQL private access, Secret Manager, guardrail policies.</p><span class="cp">checkpoint 1 · plan approved</span></div>
-      <div><span class="k">Writes</span><ul><li><code>infra/modules/iam</code>, <code>network</code>, <code>guardrails</code></li><li><code>infra/envs/dev</code></li></ul></div>
-      <div><span class="k">Proof</span><ul><li>IAM report: no basic roles, no keys</li><li>Policy scan clean</li><li>Plan after apply: no changes</li></ul></div></div>
-    <div class="stage S-2"><div class="n">2</div>
-      <div><h3>Observability</h3><p>Notification channel, log-based metrics, alert policies, freshness and success SLOs, a dashboard, a billing budget and audit-log alerts. All as Terraform, before any data moves.</p><span class="cp">checkpoint 2 · a test alert arrives</span></div>
-      <div><span class="k">Writes</span><ul><li><code>infra/modules/monitoring</code></li><li>dashboard JSON, alert definitions</li></ul></div>
-      <div><span class="k">Proof</span><ul><li>Each alert fired once on purpose and received</li><li>Budget visible</li></ul></div></div>
-    <div class="stage S-3"><div class="n">3</div>
-      <div><h3>Platform</h3><p>Buckets with lifecycle, BigQuery datasets with labels and the PII policy-tag taxonomy, Artifact Registry, the Composer environment, Pub/Sub notifications for file arrival.</p><span class="cp">checkpoint 3 · plan approved</span></div>
-      <div><span class="k">Writes</span><ul><li><code>infra/modules/storage</code>, <code>bigquery</code>, <code>composer</code>, <code>artifact</code></li></ul></div>
-      <div><span class="k">Proof</span><ul><li>Smoke test: Composer runs an empty DAG as its own identity</li><li>Cost estimate shown before apply</li></ul></div></div>
-    <div class="stage S-4"><div class="n">4</div>
-      <div><h3>Ingest to Bronze</h3><p>Dataflow Flex Templates for Cloud SQL and the badge files, a Cloud Run job for the PDF, all parameterised by <code>pipeline.json</code>. First run triggered through Composer, not by hand.</p><span class="cp">checkpoint 4 · Bronze reconciled</span></div>
-      <div><span class="k">Writes</span><ul><li><code>ingest/dataflow/</code> Beam + template metadata</li><li><code>ingest/pdf/</code> job image</li></ul></div>
-      <div><span class="k">Proof</span><ul><li>8 / 200 / 5,820 / 1, re-run adds 0</li><li>Dead-letter table empty or explained</li></ul></div></div>
-    <div class="stage S-5"><div class="n">5</div>
-      <div><h3>Rules, Silver and Gold</h3><p>Policy rules proposed from the PDF, approved with HR, stored as a seed. dbt project in an image, run as a Cloud Run job. Tests, docs, policy tags on PII.</p><span class="cp">checkpoint 5 · rules approved</span></div>
-      <div><span class="k">Writes</span><ul><li><code>transform/dbt/hr_attendance</code></li><li>dbt image in Artifact Registry</li></ul></div>
-      <div><span class="k">Proof</span><ul><li><code>dbt build</code> passes in the job</li><li>Quarantine explained row by row</li></ul></div></div>
-    <div class="stage S-6"><div class="n">6</div>
-      <div><h3>Orchestrate and operate</h3><p>The DAG is generated from <code>pipeline.json</code>: schedule, file-arrival triggers, retries, quality gates, SLA. Day-by-day test, failure drill, backfill.</p><span class="cp">checkpoint 6 · runs on its own</span></div>
-      <div><span class="k">Writes</span><ul><li><code>orchestration/dags/</code> DAG factory</li><li><code>docs/runbook.md</code></li></ul></div>
-      <div><span class="k">Proof</span><ul><li>Scheduled run succeeds untouched</li><li>Killed task → alert → retry → success</li><li>Backfill gives the same Gold</li></ul></div></div>
-    <div class="stage S-7"><div class="n">7</div>
-      <div><h3>Deliver and hand over</h3><p>CI/CD from pull request to apply, README and runbook. Then the hard test: destroy everything labelled for the project and rebuild it from git.</p><span class="cp">checkpoint 7 · summary for architects</span></div>
-      <div><span class="k">Writes</span><ul><li><code>ci/cloudbuild.yaml</code></li><li><code>README.md</code>, <code>docs/summary.md</code></li></ul></div>
-      <div><span class="k">Proof</span><ul><li>Rebuild from git, next run green</li><li>Drift check: plan shows no changes</li></ul></div></div>
-  </div>
-  <p class="note">Stages 0 and 4 are POC 1's work, moved onto real runners. Stage 5 is POC 2's. Stages 1, 2, 3, 6 and 7 are new.</p>
-</section>
-
-<!-- ============================================================ 4 -->
-<section class="sec" id="iam">
-  <div class="sec-h"><span class="num">04 · IAM first</span>
-    <h2>One identity per job, each with only what that job touches</h2>
-    <p>The pipeline is split into jobs, and each job gets its own service account with roles on specific datasets and buckets, never project-wide editor rights. People never hold the pipeline's keys, because there are none.</p>
-  </div>
-  <div class="tw"><table>
-    <thead><tr><th>Identity</th><th>Used by</th><th>Gets (scoped)</th><th>Never gets</th></tr></thead>
-    <tbody>
-      <tr><td><code>sa-deployer</code><span class="m">applies infrastructure</span></td><td>Cloud Build, through Workload Identity Federation from the GitHub repo</td><td>Create and manage the project's data resources and their IAM bindings; admin on the state bucket</td><td>Owner or Editor; a key file; use by a person</td></tr>
-      <tr><td><code>sa-orchestrator</code><span class="m">Composer environment</span></td><td>Airflow workers</td><td><code>composer.worker</code>; launch Dataflow jobs; invoke the two Cloud Run jobs; <code>serviceAccountUser</code> on <code>sa-ingest</code> and <code>sa-transform</code> only; BigQuery job user for gates</td><td>Write access to any dataset</td></tr>
-      <tr><td><code>sa-ingest</code><span class="m">Dataflow workers, PDF job</span></td><td>Bronze loads</td><td><code>dataflow.worker</code>; read the raw bucket; write the Dataflow temp bucket; <code>dataEditor</code> on <code>bronze_hr</code> and <code>ops_hr</code> only; <code>cloudsql.client</code>; access to the one DB secret</td><td>Silver, Gold, other secrets</td></tr>
-      <tr><td><code>sa-transform</code><span class="m">dbt Cloud Run job</span></td><td>Silver and Gold builds</td><td><code>dataViewer</code> on <code>bronze_hr</code>; <code>dataEditor</code> on <code>silver_hr</code>, <code>gold_hr</code>; job user</td><td>The raw bucket, the DB secret</td></tr>
-      <tr><td><code>dak-pipeline</code><span class="m">the AI, at build time</span></td><td>Claude Code with Data Agent Kit</td><td>Read the project and sources for profiling; run <code>terraform plan</code>; run queries with a byte cap; open pull requests</td><td><code>terraform apply</code> in shared environments; IAM changes; deletes</td></tr>
-      <tr><td><code>data-eng</code> group</td><td>Engineers</td><td>Viewer, Composer user, BigQuery user; approve pull requests</td><td>PII columns; direct apply</td></tr>
-      <tr><td><code>hr-pii-readers</code> group</td><td>HR leads</td><td>Read Gold; fine-grained reader on the PII policy tag</td><td>Bronze, Silver</td></tr>
-      <tr><td>Break-glass admin</td><td>Two named people</td><td>Owner, for emergencies only</td><td>Daily use: every use raises an alert</td></tr>
-    </tbody>
-  </table></div>
-  <div class="snips">
-    <div class="card"><span class="k">Terraform · a scoped grant</span>
-<pre class="snip">resource "google_bigquery_dataset_iam_member" "ingest_bronze" {
-  dataset_id = google_bigquery_dataset.layer["bronze_hr"].dataset_id
-  role       = "roles/bigquery.dataEditor"
-  member     = "serviceAccount:${google_service_account.ingest.email}"
-}
-# not: google_project_iam_member ... roles/editor</pre></div>
-    <div class="card"><span class="k">Why this order</span>
-      <ul><li>If identity is built last, every earlier step ran with too much power, and nobody can say which permissions are really needed.</li><li>Built first, each later stage proves its job works with only the access it was given. A permission error at stage 4 is a design signal, not something to fix with a wider role.</li><li>The agent itself is one of the identities, with the least power of all at run time: none.</li></ul></div>
-  </div>
-</section>
-
-<!-- ============================================================ 5 -->
-<section class="sec" id="monitor">
-  <div class="sec-h"><span class="num">05 · Monitoring first</span>
-    <h2>Alerts exist before the first byte moves</h2>
-    <p>If monitoring comes last, the first failures happen unseen, and the alerts are tuned to whatever happened to work. Built first, the very first run is observed, and each alert is proven by firing it on purpose.</p>
-  </div>
-  <div class="tw"><table>
-    <thead><tr><th>Signal</th><th>Comes from</th><th>Alert when</th><th>Goes to</th></tr></thead>
-    <tbody>
-      <tr><td>Pipeline run failed</td><td>Airflow task state in Composer logs and metrics</td><td>Any task fails after its retries</td><td>On-call, at once</td></tr>
-      <tr><td>Freshness SLO</td><td>Gold <code>attendance_compliance</code> last update, checked every 15 min</td><td>Not refreshed by 08:00 IST</td><td>On-call, at once</td></tr>
-      <tr><td>Dataflow job</td><td>Dataflow job metrics</td><td>Job failed, or ran 2× longer than its baseline</td><td>On-call / ticket</td></tr>
-      <tr><td>Bronze doesn't reconcile</td><td>Reconcile task, written as a custom metric</td><td>Any mismatch with the source</td><td>On-call, run stops</td></tr>
-      <tr><td>Quarantine rate</td><td>dbt test result</td><td>More than the configured % of events rejected</td><td>Ticket, run stops before Gold</td></tr>
-      <tr><td>Source late</td><td><code>expected.arrives_by</code> in config</td><td>No badge file by 05:00 IST</td><td>Ticket</td></tr>
-      <tr><td>Schema drift</td><td>Data contract check</td><td>A column added, removed or retyped at the source</td><td>Ticket, load stops</td></tr>
-      <tr><td>Cost</td><td>Billing budget; bytes per job from <code>INFORMATION_SCHEMA.JOBS</code></td><td>50 / 90 / 100% of budget; a run scans 2× its baseline</td><td>Owner by email</td></tr>
-      <tr><td>Security</td><td>Cloud Audit Logs, as log-based metrics</td><td>An IAM change outside CI; any service-account key created; break-glass used</td><td>Security, at once</td></tr>
-    </tbody>
-  </table></div>
-  <p class="note">Every row is a Terraform resource (<code>google_monitoring_alert_policy</code>, <code>google_logging_metric</code>, <code>google_billing_budget</code>), and the thresholds come from <code>pipeline.json</code>, so a new source gets its freshness alert without anyone writing one.</p>
-</section>
-
-<!-- ============================================================ 6 -->
-<section class="sec" id="config">
-  <div class="sec-h"><span class="num">06 · The pipeline as config</span>
-    <h2>One file says what the pipeline is; code only says how</h2>
-    <p>Everything that varies (sources, engines, schedules, thresholds, sizes) lives in <code>config/pipeline.json</code>. The same file drives the infrastructure and the runtime, so they can't disagree. Click a block to see who reads it.</p>
-  </div>
-  <div class="cfg">
-    <pre class="code" id="cfgCode" aria-label="pipeline.json"></pre>
-    <aside class="readers" id="cfgReaders" aria-live="polite"></aside>
-  </div>
-  <div class="snips">
-    <div class="card"><span class="k">Terraform reads it · one alert and table per source</span>
-<pre class="snip">locals {
-  cfg     = jsondecode(file("${path.root}/../../config/pipeline.json"))
-  sources = { for s in local.cfg.sources : s.name =&gt; s }
-}
-
-module "bronze_table" {
-  source   = "../../modules/bronze_table"
-  for_each = local.sources
-  dataset  = each.value.target.dataset
-  table    = each.value.target.table
-  cluster  = each.value.target.cluster
-}
-
-module "freshness_alert" {
-  source   = "../../modules/freshness_alert"
-  for_each = local.sources
-  table    = each.value.target.table
-  hours    = each.value.freshness_hours
-}</pre></div>
-    <div class="card"><span class="k">Airflow reads it · the DAG builds itself</span>
-<pre class="snip">cfg = load_and_validate("pipeline.json")   # JSON Schema
-
-with DAG("hr_attendance", schedule=cfg["schedule"]["cron"],
-         catchup=cfg["schedule"]["catchup"], ...) as dag:
-    loads = [ingest_task(src, cfg) for src in cfg["sources"]]
-    # dataflow_* -&gt; DataflowStartFlexTemplateOperator
-    # bigquery_* -&gt; BigQueryInsertJobOperator
-    # cloud_run_job -&gt; CloudRunExecuteJobOperator
-    loads &gt;&gt; gate("bronze_reconciled") &gt;&gt; dbt("silver") \
-          &gt;&gt; gate("quarantine_rate") &gt;&gt; dbt("gold") \
-          &gt;&gt; gate("dbt_tests") &gt;&gt; publish()</pre></div>
-  </div>
-  <div class="callout"><b>The config test:</b> adding a fourth source, say a leave-records table, should need a new block in <code>pipeline.json</code> and nothing else (or a new template, if it's a new kind of source). No DAG edits, no hand-written alert. That's the proof the pipeline really is config-driven.</div>
-</section>
-
-<!-- ============================================================ 7 -->
-<section class="sec" id="dataflow">
-  <div class="sec-h"><span class="num">07 · When Dataflow runs</span>
-    <h2>Each source picks its engine and its trigger in config</h2>
-    <p>Dataflow is the right engine for some loads and an expensive one for others. An expert doesn't use one runner for everything: the config says which engine and which trigger each source uses, and the design records why.</p>
-  </div>
-  <div class="tw"><table>
-    <thead><tr><th><code>engine</code></th><th>Use it when</th><th>Runs on</th><th>Watch out</th></tr></thead>
-    <tbody>
-      <tr><td><code>bigquery_federated</code></td><td>Small, structured tables that BigQuery can read directly (like 8 departments)</td><td>BigQuery, through the Cloud SQL connection</td><td>Load on the source database; no parallel extract</td></tr>
-      <tr><td><code>bigquery_load</code></td><td>Clean files in a format BigQuery loads natively</td><td>BigQuery load job (free)</td><td>Little validation; bad rows need handling</td></tr>
-      <tr><td><code>dataflow_batch</code></td><td>Parsing and validating files per line, a dead-letter path, large or parallel JDBC extracts, heavy per-row logic</td><td>Dataflow Flex Template, private workers, autoscaling</td><td>A few minutes to start workers; billed per worker-second</td></tr>
-      <tr><td><code>dataflow_streaming</code></td><td>Swipes needed within minutes (live occupancy, security)</td><td>Dataflow streaming from Pub/Sub</td><td>Always on: cost every hour</td></tr>
-      <tr><td><code>datastream</code></td><td>True change capture from Cloud SQL, including deletes and back-dated edits</td><td>Datastream to BigQuery</td><td>Needs logical replication on the source</td></tr>
-      <tr><td><code>cloud_run_job</code></td><td>A small custom step, like reading a PDF with pypdf</td><td>A container from Artifact Registry</td><td>Keep it idempotent like every other load</td></tr>
-    </tbody>
-  </table></div>
-
-  <h3 style="margin:26px 0 10px;font-size:1.25rem">A day in production (IST)</h3>
-  <div class="day"><div class="track">
-    <div class="ev ing"><b>any time</b>Badge file lands → Pub/Sub → Dataflow batch loads that one file</div>
-    <div class="ev"><b>05:00</b>Deadline for yesterday's badge file; late → ticket</div>
-    <div class="ev ing"><b>05:30</b>Scheduled run: Cloud SQL extract (Dataflow JDBC, watermark)</div>
-    <div class="ev"><b>05:45</b>Gate: Bronze reconciled with every source</div>
-    <div class="ev tr"><b>05:50</b>dbt Silver (Cloud Run job); gate: quarantine rate</div>
-    <div class="ev gd"><b>06:05</b>dbt Gold + tests; gate: all pass</div>
-    <div class="ev ok"><b>06:15</b>Publish: run summary, lineage, metrics</div>
-    <div class="ev"><b>08:00</b>SLO: Gold fresh, or on-call is paged</div>
-  </div></div>
-
-  <div class="callout warn"><b>An honest note on size:</b> the POC data is tiny (5,820 lines, 200 rows). Here, BigQuery-native loads would be cheaper and faster than Dataflow. The design uses Dataflow for the badge files and the HR table to prove the production pattern: private workers, templates, dead-letter handling, scaling. The config switch means a real client picks per source, and the design document says why.</div>
-</section>
-
-<!-- ============================================================ 8 -->
-<section class="sec" id="orchestrate">
-  <div class="sec-h"><span class="num">08 · Orchestration</span>
-    <h2>Airflow on Cloud Composer runs it; gates decide if it continues</h2>
-    <p>One DAG, generated from config. Loads run in parallel; quality gates stop the run before bad data reaches Gold. Every task is idempotent for its run date, so a retry or a backfill gives the same result.</p>
-  </div>
-  <div class="dag"><div class="row">
-    <div class="t">validate_config<small>JSON Schema, contracts</small></div><span class="ar">→</span>
-    <div class="stack"><div class="t df">load_hris_employees<small>Dataflow · JDBC</small></div><div class="t">load_hris_departments<small>BigQuery federated</small></div><div class="t df">load_badge_events<small>Dataflow · new files</small></div><div class="t">load_policy_documents<small>Cloud Run · pypdf</small></div></div><span class="ar">→</span>
-    <div class="t gate">gate: reconcile<small>Bronze = sources</small></div><span class="ar">→</span>
-    <div class="t">dbt_silver<small>Cloud Run job</small></div><span class="ar">→</span>
-    <div class="t gate">gate: quarantine<small>under threshold</small></div><span class="ar">→</span>
-    <div class="t">dbt_gold + tests<small>then publish</small></div>
-  </div></div>
-  <div class="grid3" style="margin-top:16px">
-    <div class="card"><h3>Retries and idempotency</h3><ul><li>Retries with back-off from config</li><li>Each task keyed on the run date: a re-run replaces that day's partition or skips loaded files, never duplicates</li><li><code>max_active_runs = 1</code></li></ul></div>
-    <div class="card"><h3>Backfill and replay</h3><ul><li><code>airflow dags backfill -s 2026-10-01 -e 2026-10-31</code></li><li>Full refresh is a DAG parameter, not a different script</li><li>Bronze is append-only, so Silver and Gold can always be rebuilt</li></ul></div>
-    <div class="card"><h3>Composer or Workflows</h3><ul><li><b>Composer 3:</b> full Airflow, sensors, backfill, UI. Bills while the environment exists, even idle</li><li><b>Workflows + Cloud Scheduler:</b> cents a month, fewer features</li><li>Config picks: <code>"orchestrator": "composer"</code></li></ul></div>
-  </div>
-</section>
-
-<!-- ============================================================ 9 -->
-<section class="sec" id="guard">
-  <div class="sec-h"><span class="num">09 · Guardrails and best practice</span>
-    <h2>What an expert data engineer and GCP infra engineer would insist on</h2>
-    <p>Guardrails are enforced by the platform where possible, checked in CI where not, and written in <code>AGENTS.md</code> for the agent. A rule only in a document is a wish.</p>
-  </div>
-  <div class="grid2">
-    <div class="card guard B-iam"><h3><span class="dot"></span>Platform</h3><ul>
-      <li>Org policies: no service-account keys, resources only in <code>asia-south1</code>, uniform bucket access, public access prevention, no public IPs on Dataflow workers or Cloud SQL <span>(on a project without an organisation, the same rules run as CI checks)</span></li>
-      <li>Private VPC for Dataflow; Cloud SQL by private IP; no NAT unless needed</li>
-      <li>Data Access audit logs on for BigQuery and Cloud SQL</li>
-      <li>Labels required on every resource; CI fails without them</li></ul></div>
-    <div class="card guard B-obs"><h3><span class="dot"></span>Data</h3><ul>
-      <li><code>maximum_bytes_billed</code> on every pipeline query; per-user daily query quota</li>
-      <li>Partitioned tables require a partition filter; staging tables expire</li>
-      <li>PII under policy tags with masking for everyone outside <code>hr-pii-readers</code></li>
-      <li>Bronze append-only, with time travel kept for recovery</li></ul></div>
-    <div class="card guard B-pipe"><h3><span class="dot"></span>Pipeline</h3><ul>
-      <li>Idempotent per run date; retries never duplicate</li>
-      <li>Data contracts per source; schema drift stops the load, it doesn't widen the table</li>
-      <li>Bad rows go to dead-letter or quarantine with a reason, never dropped</li>
-      <li>Quality gates stop the run before Gold; Gold is never half-built</li></ul></div>
-    <div class="card guard B-del"><h3><span class="dot"></span>Delivery and the agent</h3><ul>
-      <li>Infra changes only through Terraform; the plan is reviewed; apply only the approved plan file</li>
-      <li>Policy-as-code (checkov or tfsec) and a cost estimate (infracost) on every pull request</li>
-      <li>Never disable an alert, budget or test to make a run pass: report it</li>
-      <li>Destroy only what's labelled <code>project=eie-poc</code>, after listing it</li></ul></div>
-  </div>
-</section>
-
-<!-- ============================================================ 10 -->
-<section class="sec" id="layout">
-  <div class="sec-h"><span class="num">10 · What the agent leaves behind</span>
-    <h2>One folder: infrastructure, config, runtime, docs</h2>
-  </div>
-  <div class="grid2">
-<pre class="tree">poc/pipeline-as-prompt/
-├── PROMPT.md
-├── config/
-│   ├── pipeline.json          <span class="c">what the pipeline is</span>
-│   ├── pipeline.schema.json   <span class="c">validated in CI and at DAG parse</span>
-│   └── env/dev.tfvars         <span class="c">per-environment values</span>
-├── infra/
-│   ├── modules/               <span class="c">iam, network, guardrails, monitoring,</span>
-│   │                          <span class="c">storage, bigquery, composer, artifact</span>
-│   └── envs/dev/              <span class="c">reads ../../config/pipeline.json</span>
-├── ingest/
-│   ├── dataflow/              <span class="c">Beam pipelines + Flex Template specs</span>
-│   └── pdf/                   <span class="c">Cloud Run job: pypdf → Bronze</span>
-├── transform/dbt/hr_attendance/
-├── orchestration/dags/        <span class="c">DAG factory from pipeline.json</span>
-├── ci/cloudbuild.yaml         <span class="c">plan, scan, test, apply, deploy</span>
-├── README.md                  <span class="c">run, recover, add a source</span>
-└── docs/                      <span class="c">inventory, design, runbook, summary</span></pre>
-    <div class="prompt"><b>The prompt, sketched (not final)</b>
-      <p>Build the HR attendance pipeline on GCP as real, production-standard infrastructure, all as code, like a senior data engineer and GCP infrastructure engineer would.</p>
-      <p>Start with identity and guardrails, then monitoring, then the platform. Nothing touches data until alerts are live and tested. Show me every Terraform plan and wait for my approval.</p>
-      <p>Define the pipeline in one config file: sources, engine per source, schedule, triggers, SLAs and quality gates. Terraform, Airflow, Dataflow and dbt all read it. Composer schedules the pipeline; use Dataflow where it fits and tell me why.</p>
-      <p>Prove it: counts reconcile, a re-run adds nothing, a failure raises an alert and recovers, a backfill gives the same Gold, and the whole thing rebuilds from git.</p>
+<section class="sec" id="picture">
+  <div class="sh"><h2>The whole picture, one step at a time</h2>
+    <p>Choose <b>Every day</b> to follow one morning's run, or <b>How it's built</b> to follow the agent building it. The parts not in the current step fade out.</p></div>
+  <div class="viewer">
+    <div class="vbar">
+      <div class="modes" role="group" aria-label="View">
+        <button id="mDay" aria-pressed="true">Every day</button>
+        <button id="mBuild" aria-pressed="false">How it's built</button>
+      </div>
+      <div class="dots" id="dots" role="group" aria-label="Steps"></div>
+      <div class="nextprev"><button id="prev">← Back</button><button id="next" class="primary">Next →</button></div>
+    </div>
+    <div class="vbody">
+      <div class="explain" aria-live="polite">
+        <span class="k" id="xk"></span>
+        <h3 id="xh"></h3>
+        <p id="xp"></p>
+        <div class="check" id="xc" hidden></div>
+        <p class="hint">Use the arrow keys, or click a number.</p>
+      </div>
+      <div class="canvas"><svg id="pic" class="pic" viewBox="0 0 1200 690" role="img" aria-labelledby="picT picD" xmlns="http://www.w3.org/2000/svg"><title id="picT">Production pipeline, the whole picture</title><desc id="picD">pipeline.json drives Cloud Composer. Composer starts Dataflow and a Cloud Run job, which copy the HR database, badge files and policy PDF into BigQuery Bronze. dbt builds Silver and Gold, which HR leads and the Decision Copilot read. Underneath: identity and guardrails, monitoring and alerts, and delivery, all built first.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" class="ahf"/></marker><marker id="ahc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" class="ahcf"/></marker></defs><g data-id="cfg"><rect x="430" y="14" width="340" height="52" rx="10" class="cfg"/><text x="446" y="36" class="d1 mono" text-anchor="start">pipeline.json</text><text x="446" y="56" class="d2" text-anchor="start">the settings: what to load, when, which checks</text></g><g data-id="c_cfg"><path d="M600 66 L600 88" class="ctl" marker-end="url(#ahc)"/></g><g data-id="composer"><rect x="250" y="92" width="700" height="62" rx="10" class="orch"/><text x="262" y="117" class="d1" text-anchor="start">Cloud Composer (Airflow): the scheduler</text><text x="262" y="137" class="d2" text-anchor="start">starts the run at 05:30 IST, or as soon as a new file lands, and runs each step in order</text></g><g data-id="evt"><path d="M20 335 H8 V123 H246" class="ctl" marker-end="url(#ahc)"/><path d="M20 435 H8 V335" class="ctl"/><text x="26" y="116" class="d3 acc" text-anchor="start">new file → Pub/Sub message</text></g><g data-id="c_comp1"><path d="M370 154 L370 196" class="ctl" marker-end="url(#ahc)"/><text x="378" y="182" class="d3 mut" text-anchor="start">starts</text></g><g data-id="c_comp2"><path d="M702 154 L702 324" class="ctl" marker-end="url(#ahc)"/><text x="710" y="176" class="d3 mut" text-anchor="start">runs dbt</text></g><g data-id="src"><rect x="20" y="200" width="200" height="70" rx="10" class="src"/><text x="32" y="225" class="d1" text-anchor="start">HR database</text><text x="32" y="245" class="d2" text-anchor="start">Cloud SQL: employees, depts</text><rect x="20" y="300" width="200" height="70" rx="10" class="src"/><text x="32" y="325" class="d1" text-anchor="start">Badge files</text><text x="32" y="345" class="d2" text-anchor="start">Cloud Storage: one a day</text><rect x="20" y="400" width="200" height="70" rx="10" class="src"/><text x="32" y="425" class="d1" text-anchor="start">Policy PDF</text><text x="32" y="445" class="d2" text-anchor="start">Cloud Storage: HR&#x27;s rules</text></g><g data-id="a_src"><path d="M220 235 L276 235" class="flow" marker-end="url(#ah)"/><path d="M220 335 L276 335" class="flow" marker-end="url(#ah)"/><path d="M220 435 L276 435" class="flow" marker-end="url(#ah)"/></g><g data-id="ld"><rect x="280" y="200" width="210" height="70" rx="10" class="ld"/><text x="292" y="225" class="d1" text-anchor="start">Dataflow</text><text x="292" y="245" class="d2" text-anchor="start">copies only changed rows</text><rect x="280" y="300" width="210" height="70" rx="10" class="ld"/><text x="292" y="325" class="d1" text-anchor="start">Dataflow</text><text x="292" y="345" class="d2" text-anchor="start">loads only new files</text><rect x="280" y="400" width="210" height="70" rx="10" class="ld2"/><text x="292" y="425" class="d1" text-anchor="start">Cloud Run job</text><text x="292" y="445" class="d2" text-anchor="start">reads the PDF&#x27;s text</text></g><g data-id="a_ld"><path d="M490 235 L552 290" class="flow" marker-end="url(#ah)"/><path d="M490 335 L552 346" class="flow" marker-end="url(#ah)"/><path d="M490 435 L552 402" class="flow" marker-end="url(#ah)"/></g><g data-id="bq"><rect x="540" y="186" width="480" height="300" rx="14" class="bq"/><text x="556" y="210" class="hdr" text-anchor="start">BIGQUERY</text></g><g data-id="bronze"><rect x="556" y="222" width="130" height="248" rx="10" class="br"/><text x="568" y="247" class="d1" text-anchor="start">Bronze</text><text x="568" y="267" class="d2" text-anchor="start">exact copy of</text><text x="568" y="285" class="d2" text-anchor="start">every source,</text><text x="568" y="303" class="d2" text-anchor="start">never changed</text><text x="568" y="321" class="d2" text-anchor="start"></text><text x="568" y="339" class="d2" text-anchor="start">+ a run log</text></g><g data-id="silver"><rect x="722" y="222" width="130" height="248" rx="10" class="si"/><text x="734" y="247" class="d1" text-anchor="start">Silver</text><text x="734" y="267" class="d2" text-anchor="start">cleaned, typed,</text><text x="734" y="285" class="d2" text-anchor="start">matched to</text><text x="734" y="303" class="d2" text-anchor="start">people</text><text x="734" y="321" class="d2" text-anchor="start"></text><text x="734" y="339" class="d2" text-anchor="start">rejects kept</text><text x="734" y="357" class="d2" text-anchor="start">with a reason</text></g><g data-id="gold"><rect x="888" y="222" width="120" height="248" rx="10" class="go"/><text x="900" y="247" class="d1" text-anchor="start">Gold</text><text x="900" y="267" class="d2" text-anchor="start">the answer:</text><text x="900" y="285" class="d2" text-anchor="start">who met the</text><text x="900" y="303" class="d2" text-anchor="start">policy each</text><text x="900" y="321" class="d2" text-anchor="start">month, and why</text></g><g data-id="a_dbt1"><path d="M686 346 L718 346" class="flow" marker-end="url(#ah)"/><text x="702" y="338" class="d3 mut" text-anchor="middle">dbt</text></g><g data-id="a_dbt2"><path d="M852 346 L884 346" class="flow" marker-end="url(#ah)"/><text x="868" y="338" class="d3 mut" text-anchor="middle">dbt</text></g><g data-id="gate1"><path d="M702 358 l7 7 -7 7 -7 -7z" class="gate"/><text x="704" y="392" class="d3 bad" text-anchor="middle">check</text></g><g data-id="gate2"><path d="M868 358 l7 7 -7 7 -7 -7z" class="gate"/><text x="870" y="392" class="d3 bad" text-anchor="middle">tests</text></g><g data-id="users"><rect x="1050" y="222" width="135" height="62" rx="10" class="use"/><text x="1062" y="247" class="d1" text-anchor="start">HR leads</text><text x="1062" y="267" class="d2" text-anchor="start">monthly report</text><rect x="1050" y="300" width="135" height="62" rx="10" class="use"/><text x="1062" y="325" class="d1" text-anchor="start">Decision Copilot</text><text x="1062" y="345" class="d2" text-anchor="start">live questions</text></g><g data-id="pii"><rect x="1050" y="378" width="135" height="70" rx="10" class="use2"/><text x="1062" y="403" class="d1" text-anchor="start">Names, emails</text><text x="1062" y="423" class="d2" text-anchor="start">HR group only</text></g><g data-id="a_use"><path d="M1008 253 L1046 253" class="flow" marker-end="url(#ah)"/><path d="M1008 331 L1046 331" class="flow" marker-end="url(#ah)"/><path d="M1008 413 L1046 413" class="flow" marker-end="url(#ah)"/></g><text x="20" y="526" class="hdr" text-anchor="start">UNDERNEATH EVERYTHING · BUILT FIRST</text><g data-id="iam"><rect x="20" y="540" width="375" height="96" rx="10" class="iamb"/><text x="32" y="565" class="d1" text-anchor="start">Identity and guardrails</text><text x="32" y="585" class="d2" text-anchor="start">one robot account per job, only the access it needs</text><text x="32" y="603" class="d2" text-anchor="start">no keys · private network · byte caps · budget</text></g><g data-id="mon"><rect x="412" y="540" width="375" height="96" rx="10" class="monb"/><text x="424" y="565" class="d1" text-anchor="start">Monitoring and alerts</text><text x="424" y="585" class="d2" text-anchor="start">failed run · Gold late · data mismatch · late file</text><text x="424" y="603" class="d2" text-anchor="start">cost · security  →  on-call</text></g><g data-id="del"><rect x="805" y="540" width="380" height="96" rx="10" class="delb"/><text x="817" y="565" class="d1" text-anchor="start">Delivery</text><text x="817" y="585" class="d2" text-anchor="start">AI writes the code → review in Git → Cloud Build</text><text x="817" y="603" class="d2" text-anchor="start">→ Terraform applies only the approved plan</text></g><g class="dn"><circle cx="936" cy="106" r="12"/><text x="936" y="110.5" text-anchor="middle">1</text></g><g class="dn"><circle cx="476" cy="214" r="12"/><text x="476" y="218.5" text-anchor="middle">2</text></g><g class="dn"><circle cx="672" cy="236" r="12"/><text x="672" y="240.5" text-anchor="middle">3</text></g><g class="dn"><circle cx="838" cy="236" r="12"/><text x="838" y="240.5" text-anchor="middle">4</text></g><g class="dn"><circle cx="994" cy="236" r="12"/><text x="994" y="240.5" text-anchor="middle">5</text></g><g class="dn"><circle cx="1171" cy="236" r="12"/><text x="1171" y="240.5" text-anchor="middle">6</text></g><g class="dn"><circle cx="773" cy="554" r="12"/><text x="773" y="558.5" text-anchor="middle">7</text></g><g class="bn"><circle cx="381" cy="554" r="12"/><text x="381" y="558.5" text-anchor="middle">1</text></g><g class="bn"><circle cx="773" cy="554" r="12"/><text x="773" y="558.5" text-anchor="middle">2</text></g><g class="bn"><circle cx="652" cy="205" r="12"/><text x="652" y="209.5" text-anchor="middle">3</text></g><g class="bn"><circle cx="476" cy="214" r="12"/><text x="476" y="218.5" text-anchor="middle">4</text></g><g class="bn"><circle cx="838" cy="236" r="12"/><text x="838" y="240.5" text-anchor="middle">5</text></g><g class="bn"><circle cx="994" cy="236" r="12"/><text x="994" y="240.5" text-anchor="middle">5</text></g><g class="bn"><circle cx="936" cy="106" r="12"/><text x="936" y="110.5" text-anchor="middle">6</text></g><g class="bn"><circle cx="1171" cy="554" r="12"/><text x="1171" y="558.5" text-anchor="middle">7</text></g><g data-id="legend"><path d="M20 668 L60 668" class="flow" marker-end="url(#ah)"/><text x="70" y="672" class="d3" text-anchor="start">data</text><path d="M120 668 L160 668" class="ctl" marker-end="url(#ahc)"/><text x="170" y="672" class="d3" text-anchor="start">control or trigger</text><g class="num"><circle cx="310" cy="668" r="12"/><text x="310" y="672.5" text-anchor="middle">1</text></g><text x="328" y="672" class="d3" text-anchor="start">step: follow them with the buttons above</text></g></svg></div>
     </div>
   </div>
+  <div class="figlinks"><span>Data moves left to right. Dashed blue lines start or trigger things. Arrow keys step through too.</span><a href="assets/production-architecture.png">Open the full picture as an image (PNG)</a></div>
+
+  <h3 style="margin:28px 0 12px;font-size:1.3rem">What changes from today's POC</h3>
+  <div class="swap">
+    <div><b>Where it runs</b><span class="was">An engineer's laptop</span><span class="to">→</span><span class="now">Google Cloud: Composer, Dataflow, BigQuery</span></div>
+    <div><b>How it's set up</b><span class="was">Scripts, one admin step by hand</span><span class="to">→</span><span class="now">Terraform: every part written as code, rebuildable</span></div>
+    <div><b>When it runs</b><span class="was">When someone runs it</span><span class="to">→</span><span class="now">Every day at 05:30, and when a new file lands</span></div>
+    <div><b>Settings</b><span class="was">Spread through scripts</span><span class="to">→</span><span class="now">One file, <code>pipeline.json</code></span></div>
+    <div><b>Who's told if it breaks</b><span class="was">Nobody, until someone looks</span><span class="to">→</span><span class="now">Alerts to on-call, tested in advance</span></div>
+    <div><b>Access</b><span class="was">One account does everything</span><span class="to">→</span><span class="now">One account per job, no keys</span></div>
+  </div>
 </section>
 
-<!-- ============================================================ 11 -->
+<section class="sec" id="words">
+  <div class="sh"><h2>The tools, in plain words</h2><p>Every name in the picture, what it is, and its job here. The AWS name helps if you know that cloud better.</p></div>
+  <div class="cards">
+    <div class="card"><h3>Terraform</h3><p>The cloud setup written as code. Every bucket, dataset and permission is a file in Git, so it can be reviewed, repeated and rebuilt.</p><span class="aws">same on AWS</span></div>
+    <div class="card"><h3>Service accounts</h3><p>Robot identities. Each job runs as its own, with access to only what it needs.</p><span class="aws">≈ IAM roles</span></div>
+    <div class="card"><h3>Cloud Monitoring</h3><p>Watches the pipeline and sends an alert when something fails, is late or costs too much.</p><span class="aws">≈ CloudWatch</span></div>
+    <div class="card"><h3>Cloud Composer</h3><p>Managed Airflow: the scheduler. It decides what runs, in what order, retries, and stops if a check fails.</p><span class="aws">≈ MWAA</span></div>
+    <div class="card"><h3>Pub/Sub</h3><p>A messenger. When a file lands, it tells Composer straight away.</p><span class="aws">≈ SNS / EventBridge</span></div>
+    <div class="card"><h3>Dataflow</h3><p>Google's engine for moving data at scale. Workers start, do the load and shut down.</p><span class="aws">≈ Glue / EMR</span></div>
+    <div class="card"><h3>Cloud Run job</h3><p>Runs a small program in a container, then stops. Here it reads the PDF and runs dbt.</p><span class="aws">≈ ECS / Fargate task</span></div>
+    <div class="card"><h3>BigQuery</h3><p>The warehouse. It holds Bronze (exact copy), Silver (clean) and Gold (the answer).</p><span class="aws">≈ Redshift</span></div>
+    <div class="card"><h3>dbt</h3><p>SQL models with tests that turn Bronze into Silver and Gold, the same way every time.</p><span class="aws">same on AWS</span></div>
+    <div class="card"><h3>Cloud Build</h3><p>Checks every change, then applies it only after a person approves.</p><span class="aws">≈ CodeBuild</span></div>
+  </div>
+</section>
+
+<section class="sec" id="config">
+  <div class="sh"><h2>The settings file: <code>pipeline.json</code></h2>
+    <p>Everything that can change lives in one file. Terraform reads it to build the setup; Composer reads it to run the day. Here is one source, the badge files, and what each line causes.</p></div>
+  <div class="cfgwrap">
+<pre class="json">{
+  <span class="tk">"schedule"</span>: {
+    <span class="tk">"daily_at"</span>: <span class="ts">"05:30"</span>, <span class="tk">"timezone"</span>: <span class="ts">"Asia/Kolkata"</span>,<span class="n">1</span>
+    <span class="tk">"gold_ready_by"</span>: <span class="ts">"08:00"</span><span class="n">2</span>
+  },
+  <span class="tk">"sources"</span>: [
+    {
+      <span class="tk">"name"</span>: <span class="ts">"badge_events"</span>,
+      <span class="tk">"from"</span>: <span class="ts">"gs://eie-gcp-raw/badge/dt={date}/*.jsonl"</span>,
+      <span class="tk">"runs_on"</span>: <span class="ts">"dataflow"</span>,<span class="n">3</span>
+      <span class="tk">"start_when"</span>: <span class="ts">"file_arrives"</span>,<span class="n">4</span>
+      <span class="tk">"load"</span>: <span class="ts">"new_files_only"</span>,<span class="n">5</span>
+      <span class="tk">"to"</span>: <span class="ts">"bronze_hr.badge__events"</span>,<span class="n">6</span>
+      <span class="tk">"late_after"</span>: <span class="ts">"05:00"</span><span class="n">7</span>
+    }
+  ],
+  <span class="tk">"checks"</span>: { <span class="tk">"bronze_matches_source"</span>: <span class="ts">"stop"</span>, <span class="tk">"max_rejected_pct"</span>: <span class="tn">2</span> },<span class="n">8</span>
+  <span class="tk">"alerts_to"</span>: <span class="ts">"hr-data-oncall"</span>,<span class="n">9</span>
+  <span class="tk">"budget_usd_per_month"</span>: <span class="tn">100</span><span class="n">10</span>
+}</pre>
+    <ol class="effects">
+      <li><div>Composer runs the pipeline every day at 05:30 India time. <span>(Composer)</span></div></li>
+      <li><div>If Gold isn't fresh by 08:00, on-call is paged. <span>(Monitoring alert, made by Terraform)</span></div></li>
+      <li><div>This source is loaded by a Dataflow job. Small tables can say <code>bigquery</code> instead. <span>(Composer)</span></div></li>
+      <li><div>A new file starts its load at once, through Pub/Sub. <span>(Terraform sets up the message)</span></div></li>
+      <li><div>Files already loaded are skipped, so a re-run adds nothing. <span>(Dataflow)</span></div></li>
+      <li><div>The Bronze table is created, with the right access. <span>(Terraform)</span></div></li>
+      <li><div>No file by 05:00 raises a "late file" alert. <span>(Monitoring)</span></div></li>
+      <li><div>The run stops if Bronze doesn't match or more than 2% of rows are rejected. <span>(Composer)</span></div></li>
+      <li><div>Every alert goes to this on-call channel. <span>(Monitoring)</span></div></li>
+      <li><div>A budget with alerts at 50, 90 and 100%. <span>(Billing)</span></div></li>
+    </ol>
+  </div>
+  <div class="callout"><b>The test of a good settings file:</b> adding a new source, say a leave-records table, should mean adding one block to this file. No changes to the scheduler code and no hand-written alert.</div>
+</section>
+
+<section class="sec" id="access">
+  <div class="sh"><h2>Who can do what</h2><p>Built first. Each job runs as its own robot account, and each account can reach only what its job needs. There are no keys to leak.</p></div>
+  <div class="cards">
+    <div class="card can"><h3>The scheduler</h3><p class="y">start the loads and dbt, run the checks.</p><p class="n">read or change any data itself.</p></div>
+    <div class="card can"><h3>The loaders</h3><p class="y">read the source files and the HR database, write Bronze.</p><p class="n">touch Silver or Gold.</p></div>
+    <div class="card can"><h3>dbt</h3><p class="y">read Bronze, write Silver and Gold.</p><p class="n">read the raw files or the database password.</p></div>
+    <div class="card can"><h3>The deployer</h3><p class="y">build the setup, but only after a person approves the change in Git.</p><p class="n">be used by a person, or hold a key.</p></div>
+    <div class="card can"><h3>The AI agent</h3><p class="y">look, propose plans, write code, open a pull request.</p><p class="n">apply changes, change access, delete anything.</p></div>
+    <div class="card can"><h3>People</h3><p class="y">HR group: see names and emails in Gold. Engineers: see the pipeline, approve changes.</p><p class="n">engineers see personal data, or anyone change things by hand.</p></div>
+  </div>
+</section>
+
+<section class="sec" id="watch">
+  <div class="sh"><h2>What's watched, and who hears about it</h2><p>Built second, before any data moves. Each alert is triggered once on purpose to prove it reaches someone.</p></div>
+  <div class="cards">
+    <div class="card"><h3>A step failed</h3><p>After its retries, any step that still fails.</p><span class="tag page">pages on-call</span></div>
+    <div class="card"><h3>Gold is late</h3><p>The answer isn't fresh by 08:00.</p><span class="tag page">pages on-call</span></div>
+    <div class="card"><h3>Bronze doesn't match</h3><p>A count differs from the source.</p><span class="tag stop">run stops + alert</span></div>
+    <div class="card"><h3>Too many bad rows</h3><p>More rows rejected than the settings allow.</p><span class="tag stop">stops before Gold</span></div>
+    <div class="card"><h3>A file is late</h3><p>No badge file by 05:00.</p><span class="tag mail">ticket</span></div>
+    <div class="card"><h3>Cost</h3><p>Budget at 50, 90 or 100%, or a run scans far more than usual.</p><span class="tag mail">email to owner</span></div>
+    <div class="card"><h3>Security</h3><p>Access changed outside review, or a key created.</p><span class="tag page">alerts security</span></div>
+  </div>
+</section>
+
+<section class="sec" id="rules">
+  <div class="sh"><h2>Guardrails</h2><p>The rules an expert data engineer and cloud engineer would insist on. Where possible the platform enforces them; where not, checks on every change do.</p></div>
+  <ol class="rules">
+    <li><b>Every change is code, reviewed first</b><span>Nothing is clicked together in the console.</span></li>
+    <li><b>Least access, no keys</b><span>Each job gets only what it needs; no all-powerful accounts.</span></li>
+    <li><b>Private and in one region</b><span>Everything in asia-south1, on a private network, with no public access.</span></li>
+    <li><b>Spend has limits</b><span>Every query has a size cap; the project has a budget with alerts.</span></li>
+    <li><b>Bronze is never changed</b><span>Bad rows are kept aside with a reason, never dropped.</span></li>
+    <li><b>Gold is never half-built</b><span>A failed check stops the run before Gold.</span></li>
+    <li><b>Personal data is fenced</b><span>Names and emails visible only to the HR group.</span></li>
+    <li><b>The agent can't cut corners</b><span>It never applies changes itself, and never turns off an alert or a test to make a run pass.</span></li>
+  </ol>
+</section>
+
 <section class="sec" id="done">
-  <div class="sec-h"><span class="num">11 · Done means</span>
-    <h2>The pass bar for the production version</h2>
+  <div class="sh"><h2>Done means</h2><p>What has to be true before we call the production version working.</p></div>
+  <ul class="done">
+    <li><b>It runs on its own</b><span>At 05:30 every day, and within minutes of a new file, with nobody touching it.</span></li>
+    <li><b>The answer is right</b><span>Gold matches the answer key, and a re-run or a re-run of a past month gives the same Gold.</span></li>
+    <li><b>Every alert is proven</b><span>Each one triggered once in a drill and received; a failed step recovered.</span></li>
+    <li><b>Least access, proven</b><span>No keys, no all-powerful accounts, personal data only for HR.</span></li>
+    <li><b>Settings-driven</b><span>A new source added by editing <code>pipeline.json</code> only.</span></li>
+    <li><b>Rebuildable</b><span>Delete everything, rebuild from Git, and the next run succeeds.</span></li>
+  </ul>
+  <h3 style="margin:26px 0 0;font-size:1.3rem">Decide before building</h3>
+  <div class="decide">
+    <div class="card"><h3>Cost</h3><p>Composer charges for as long as it exists, even when idle. Run it only for the test window, or use the cheaper Workflows option.</p></div>
+    <div class="card"><h3>Billing</h3><p>The free trial blocks Gemini and has tight limits. A paid billing account removes both.</p></div>
+    <div class="card"><h3>Organisation</h3><p>Company-wide guardrail policies need a Google Cloud organisation. Without one, the same rules run as checks on every change.</p></div>
+    <div class="card"><h3>Time</h3><p>About two working days of agent work, with every checkpoint timed, against one for today's POC.</p></div>
   </div>
-  <div class="grid2">
-    <ul class="done">
-      <li><div>Everything is code<span>Every resource is in Terraform; a plan right after apply shows no changes; nothing was made in the console.</span></div></li>
-      <li><div>It runs on its own<span>Composer runs it at 05:30 IST untouched; a new badge file is loaded within minutes of landing.</span></div></li>
-      <li><div>Least privilege, provably<span>No keys, no basic roles, every identity scoped to its datasets; PII readable only by the HR group.</span></div></li>
-      <li><div>Every alert proven<span>Each alert fired once in a drill and reached the channel; a killed task retried and recovered.</span></div></li>
-    </ul>
-    <ul class="done">
-      <li><div>Correct and repeatable<span>Bronze reconciles; a re-run adds nothing; a backfill and a full refresh give the same Gold; Gold matches the answer key.</span></div></li>
-      <li><div>Config-driven<span>A fourth source is added by editing <code>pipeline.json</code> only.</span></div></li>
-      <li><div>Rebuildable<span>Destroy everything labelled for the project, apply from git, and the next run succeeds.</span></div></li>
-      <li><div>Inside budget<span>Spend under the configured budget, every query byte-capped, interventions logged.</span></div></li>
-    </ul>
-  </div>
-  <div class="callout warn"><b>Before building this, decide:</b> Composer bills while it exists, so spin it up for the test window and destroy it after, or use the Workflows option. The free trial blocks Gemini and has tight quotas; a paid billing account removes both. Org policies need a Google Cloud organisation; without one, the same rules are enforced as CI checks. The build will take the agent longer than POC 1: plan for two working days, with the checkpoints timed.</div>
+  <div class="callout warn"><b>Size, honestly:</b> the POC data is tiny. Dataflow and Composer are here to prove the production pattern, not because 5,820 lines need them. The settings file lets each real source choose the cheapest engine that fits.</div>
 </section>
 
 </main>
 
-<footer><div class="wrap">EIE Pitcrew · Pipeline as Prompt, production design · a proposal for review, not built yet · synthetic data only. <a href="index.html">Slides</a> · <a href="explore.html">Detailed view</a> · <a href="06-pipeline-as-prompt.html">The POC prompt</a></div></footer>
+<footer><div class="wrap">EIE Pitcrew · Pipeline as Prompt, the production version · a design for review, not built yet · synthetic data only. <a href="index.html">Slides</a> · <a href="explore.html">Detailed view</a> · <a href="06-pipeline-as-prompt.html">Today's prompt</a></div></footer>
 
 <script>
 (function () {
-  // theme toggle
-  var root = document.documentElement, btn = document.getElementById("themeBtn");
-  try { var saved = localStorage.getItem("eie-theme"); if (saved) root.setAttribute("data-theme", saved); } catch (e) {}
-  btn.addEventListener("click", function () {
-    var dark = root.getAttribute("data-theme") ? root.getAttribute("data-theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-    var next = dark ? "light" : "dark";
-    root.setAttribute("data-theme", next);
-    try { localStorage.setItem("eie-theme", next); } catch (e) {}
+  var root = document.documentElement, tb = document.getElementById("themeBtn");
+  try { var s = localStorage.getItem("eie-theme"); if (s) root.setAttribute("data-theme", s); } catch (e) {}
+  tb.addEventListener("click", function () {
+    var cur = root.getAttribute("data-theme");
+    var dark = cur ? cur === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.setAttribute("data-theme", dark ? "light" : "dark");
+    try { localStorage.setItem("eie-theme", dark ? "light" : "dark"); } catch (e) {}
   });
 
-  // the config explorer
-  var CFG = {
-    pipeline: "hr_attendance", version: "2.0.0", env: "dev",
-    gcp: { project: "eie-gcp", region: "asia-south1", labels: { project: "eie-poc", owner: "pitcrew", env: "dev" } },
-    identity: { orchestrator: "sa-orchestrator", ingest: "sa-ingest", transform: "sa-transform", pii_readers: "group:hr-pii-readers" },
-    schedule: { cron: "30 5 * * *", timezone: "Asia/Kolkata", catchup: false, max_active_runs: 1, retries: 2, sla: "08:00" },
-    orchestrator: "composer",
-    sources: [
-      { name: "hris_employees", kind: "cloudsql_postgres", object: "employees",
-        connection: { instance: "hr-ops", database: "hris", secret: "hris-reader" },
-        engine: "dataflow_batch", template: "Jdbc_to_BigQuery_Flex", trigger: "schedule",
-        incremental: { mode: "watermark", column: "updated_at" },
-        target: { dataset: "bronze_hr", table: "hris__employees", cluster: ["employee_id"] },
-        pii: ["first_name", "last_name", "email"], freshness_hours: 26 },
-      { name: "hris_departments", kind: "cloudsql_postgres", object: "departments",
-        engine: "bigquery_federated", trigger: "schedule",
-        incremental: { mode: "watermark", column: "updated_at" },
-        target: { dataset: "bronze_hr", table: "hris__departments" }, freshness_hours: 26 },
-      { name: "badge_events", kind: "gcs_jsonl", path: "gs://eie-gcp-raw/badge/dt={date}/*.jsonl",
-        engine: "dataflow_batch", template: "jsonl_to_bronze", trigger: "file_arrival",
-        incremental: { mode: "file_manifest" }, dead_letter: "bronze_hr.badge__events_dlq",
-        expected: { files_per_day: 1, arrives_by: "05:00" },
-        target: { dataset: "bronze_hr", table: "badge__events", cluster: ["_source_file"] }, freshness_hours: 30 },
-      { name: "policy_documents", kind: "gcs_pdf", path: "gs://eie-gcp-raw/policy/*.pdf",
-        engine: "cloud_run_job", extractor: "pypdf", trigger: "file_arrival",
-        incremental: { mode: "object_generation" },
-        target: { dataset: "bronze_hr", table: "policy__documents" } }
-    ],
-    dataflow: { machine_type: "e2-standard-2", max_workers: 2, use_public_ips: false,
-      subnetwork: "regions/asia-south1/subnetworks/data-private", temp_location: "gs://eie-gcp-dataflow/temp" },
-    transform: { tool: "dbt", runner: "cloud_run_job", image: "asia-south1-docker.pkg.dev/eie-gcp/pipelines/dbt-hr:1.0.0", select: "+attendance_compliance" },
-    quality_gates: [
-      { name: "bronze_reconciled", after: "ingest", on_fail: "stop" },
-      { name: "quarantine_rate", after: "silver", max_pct: 2.0, on_fail: "stop" },
-      { name: "dbt_tests", after: "gold", on_fail: "stop" }
-    ],
-    alerts: { channel: "hr-data-oncall", on: ["task_failed", "sla_missed", "gate_failed", "source_late", "budget_90"] },
-    cost: { max_bytes_billed: 1073741824, monthly_budget_usd: 100 }
-  };
+  var STEPS = { day: [["The whole picture", "Data flows left to right: three sources, three loaders, then Bronze, Silver and Gold in BigQuery, then the people who use it. Composer, at the top, runs it. The three boxes at the bottom keep it safe, and they are built first. Press <b>Next</b> to follow one day.", null, []], ["05:30 · the run starts", "Composer reads <code>pipeline.json</code> and starts today's run on time. If a badge file lands early, Cloud Storage sends a message through Pub/Sub and Composer loads that file straight away.", null, ["cfg", "c_cfg", "composer", "evt"]], ["Copy the sources into Bronze", "Composer starts the loaders. Dataflow copies only the HR rows that changed and only the badge files not loaded yet. A small Cloud Run job reads the text of a new policy PDF. Everything lands in Bronze exactly as it came.", null, ["composer", "c_comp1", "src", "a_src", "ld", "a_ld", "bq", "bronze"]], ["Check before going on", "Bronze is compared with the sources. If a count doesn't match, the run stops here and on-call gets an alert. Nothing half-loaded moves on.", null, ["bq", "bronze", "gate1", "mon"]], ["Clean into Silver", "dbt cleans the data: one time zone, repeats removed, swipes matched to people. Rows it can't use are kept aside with a reason. If too many are rejected, the run stops.", null, ["composer", "c_comp2", "bq", "bronze", "a_dbt1", "gate1", "silver"]], ["Build Gold and test it", "dbt applies the policy rules HR approved and builds the answer: one row per employee per month, compliant or not, and why. Tests must pass before Gold is published.", null, ["bq", "silver", "a_dbt2", "gate2", "gold"]], ["HR reads it by 08:00", "HR leads and the Decision Copilot read Gold. Names and emails are visible only to the HR group. If Gold isn't fresh by 08:00, on-call is paged.", null, ["bq", "gold", "a_use", "users", "pii"]], ["Watched all day, no AI", "Monitoring watches every step: failures, late files, mismatches, cost and access changes. Identity rules keep each job in its own lane. No AI runs at any point in the day.", null, ["mon", "iam"]]], build: [["Built from one prompt, bottom first", "The agent builds all of this from one prompt, in the order an expert would. Nothing touches data until identity, guardrails and alerts exist. At every stage it shows you a plan and waits.", null, []], ["1 · Identity and guardrails", "A robot account for each job, with only the access it needs. No keys, a private network, byte caps and a budget.", "the Terraform plan: every account and permission, before it exists.", ["iam"]], ["2 · Monitoring and alerts", "Alerts, a dashboard and the budget, all before any data moves, so the very first run is watched.", "each alert fires once on purpose and reaches on-call.", ["mon"]], ["3 · The platform", "BigQuery datasets for Bronze, Silver and Gold, storage, the Composer environment, and a place for the loaders' code.", "an empty test run works, under its own account.", ["composer", "bq", "bronze", "silver", "gold"]], ["4 · Settings file and loads", "<code>pipeline.json</code> describes each source. The loaders are built from it and fill Bronze.", "counts match the sources, and a second run adds nothing.", ["cfg", "src", "a_src", "ld", "a_ld", "bq", "bronze"]], ["5 · Rules, Silver and Gold", "The agent reads the policy PDF and proposes the rules. HR approves them. dbt builds Silver and Gold, with tests.", "each rule against the PDF, and the tests pass.", ["bq", "bronze", "a_dbt1", "gate1", "silver", "a_dbt2", "gate2", "gold"]], ["6 · Schedule and drills", "Composer runs it daily and when files land. Then drills: a failure, a late file, a re-run of a past month.", "it runs on its own, alerts fire, and it recovers.", ["cfg", "c_cfg", "composer", "evt", "c_comp1", "c_comp2"]], ["7 · Delivery and handover", "From now on every change goes through Git, checks and approval. Final test: delete everything and rebuild it from Git.", "the rebuild works and the next run is green.", ["del"]]] };
+  var pic = document.getElementById("pic"), dots = document.getElementById("dots");
+  var groups = pic.querySelectorAll("[data-id]");
+  var mode = "day", i = 0;
+  if (location.hash === "#build") mode = "build";
 
-  var READERS = {
-    pipeline: ["What is this pipeline", [["Everyone", "Name and version label every resource, log line and alert, so you can trace any of them back to this file and its git commit."]]],
-    version: ["What is this pipeline", [["Everyone", "Bumped on every change; recorded with each run in ops_hr.pipeline_runs."]]],
-    env: ["Which environment", [["Terraform", "Picks env/dev.tfvars or env/prod.tfvars."], ["Airflow", "Names the DAG and its datasets for the environment."]]],
-    gcp: ["Where it lives", [["Terraform", "Provider project and region; labels applied to every resource."], ["CI", "Fails a plan that creates anything outside the region or without the labels."]]],
-    identity: ["Who runs what", [["Terraform", "Creates one service account per job and grants it roles on only the datasets and buckets its sources and targets name."], ["Airflow", "Each task runs as its own identity, not as the Composer one."]]],
-    schedule: ["When it runs", [["Airflow", "DAG schedule, time zone, catch-up, concurrency, retries."], ["Terraform", "The freshness SLO alert uses the SLA time."]]],
-    orchestrator: ["What runs it", [["Terraform", "Builds a Composer environment, or Workflows + Cloud Scheduler for a low-cost setup."]]],
-    sources: ["What comes in, and how", [["Terraform", "Per source: the Bronze table (partition, cluster, policy tags on PII columns), a Pub/Sub notification for file_arrival sources, a freshness alert."], ["Airflow", "Per source: a load task with the right operator for its engine (Dataflow, BigQuery or Cloud Run)."], ["Dataflow", "Template parameters: connection, secret, watermark, target, dead-letter table."], ["dbt", "Source definitions and freshness tests are generated from it."]]],
-    dataflow: ["How Dataflow jobs run", [["Airflow", "Default launch options for every Dataflow task: machine type, worker cap, private IPs only, subnet, temp bucket."], ["Terraform", "Creates the subnet and temp bucket these point to, with a lifecycle rule."]]],
-    transform: ["How Silver and Gold are built", [["Terraform", "The Cloud Run job and its image repository."], ["Airflow", "Runs the job with the selector; full refresh passed as a DAG parameter."]]],
-    quality_gates: ["When the run stops", [["Airflow", "A gate task after each stage; on_fail: stop ends the run before Gold."], ["Terraform", "An alert per gate."]]],
-    alerts: ["Who hears about it", [["Terraform", "Notification channel and the alert policies listed."]]],
-    cost: ["How much it may spend", [["Airflow", "max_bytes_billed set on every BigQuery job."], ["Terraform", "Billing budget with 50 / 90 / 100% alerts."], ["CI", "infracost estimate shown on every pull request."]]]
-  };
-
-  var esc = function (s) { return String(s).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); };
-  var color = function (json) {
-    return esc(json)
-      .replace(/("(?:[^"\\]|\\.)*")(\s*:)/g, '<span class="tk">$1</span>$2')
-      .replace(/(:\s*|\[\s*|,\s*|^\s*)("(?:[^"\\]|\\.)*")/gm, '$1<span class="ts">$2</span>')
-      .replace(/\b(true|false|null|-?\d+(?:\.\d+)?)\b(?![^<]*<\/span>)/g, '<span class="tn">$1</span>');
-  };
-  var keys = Object.keys(CFG), html = "{\n";
-  keys.forEach(function (k, i) {
-    var body = JSON.stringify(CFG[k], null, 2).replace(/\n/g, "\n  ");
-    html += '<span class="blk" data-k="' + k + '" tabindex="0" role="button">  ' + color('"' + k + '": ' + body) + (i < keys.length - 1 ? "," : "") + "</span>";
-  });
-  html += "}";
-  var code = document.getElementById("cfgCode"), panel = document.getElementById("cfgReaders");
-  code.innerHTML = html;
-  function show(k) {
-    code.querySelectorAll(".blk").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-k") === k); });
-    var r = READERS[k];
-    panel.innerHTML = '<span class="k">' + esc(k) + '</span><h3>' + esc(r[0]) + '</h3><div class="who">' +
-      r[1].map(function (x) { return "<div><b>" + esc(x[0]) + "</b>" + esc(x[1]) + "</div>"; }).join("") +
-      '</div><p class="hint">Click another block in pipeline.json.</p>';
+  function render() {
+    var list = STEPS[mode], st = list[i];
+    pic.setAttribute("class", "pic " + mode);
+    groups.forEach(function (gr) {
+      var id = gr.getAttribute("data-id");
+      gr.classList.toggle("dim", st[3].length > 0 && id !== "legend" && st[3].indexOf(id) < 0);
+    });
+    document.getElementById("xk").textContent = (mode === "day" ? "Every day" : "How it's built") + (i ? " · step " + i + " of " + (list.length - 1) : " · overview");
+    document.getElementById("xh").textContent = st[0];
+    document.getElementById("xp").innerHTML = st[1];
+    var c = document.getElementById("xc");
+    if (st[2]) { c.hidden = false; c.innerHTML = "<b>You check:</b> " + st[2]; } else { c.hidden = true; }
+    dots.innerHTML = list.map(function (_, n) { return '<button aria-current="' + (n === i) + '" aria-label="' + (n ? "Step " + n : "Overview") + '" data-n="' + n + '">' + (n || "•") + "</button>"; }).join("");
+    document.getElementById("prev").disabled = i === 0;
+    document.getElementById("next").textContent = i === list.length - 1 ? "Start again" : "Next →";
+    document.getElementById("mDay").setAttribute("aria-pressed", String(mode === "day"));
+    document.getElementById("mBuild").setAttribute("aria-pressed", String(mode === "build"));
   }
-  code.addEventListener("click", function (e) { var b = e.target.closest(".blk"); if (b) show(b.getAttribute("data-k")); });
-  code.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.classList.contains("blk")) show(e.target.getAttribute("data-k")); });
-  show("sources");
+  function go(n) { var L = STEPS[mode].length; i = (n + L) % L; render(); }
+  document.getElementById("next").onclick = function () { go(i + 1); };
+  document.getElementById("prev").onclick = function () { if (i > 0) go(i - 1); };
+  dots.onclick = function (e) { var b = e.target.closest("button"); if (b) go(+b.getAttribute("data-n")); };
+  document.getElementById("mDay").onclick = function () { mode = "day"; i = 0; render(); };
+  document.getElementById("mBuild").onclick = function () { mode = "build"; i = 0; render(); };
+  document.addEventListener("keydown", function (e) {
+    if (e.target.closest("input, textarea")) return;
+    var r = document.getElementById("picture").getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) return;
+    if (e.key === "ArrowRight") go(i + 1);
+    if (e.key === "ArrowLeft" && i > 0) go(i - 1);
+  });
+  render();
 })();
 </script>
 </body>
