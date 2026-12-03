@@ -132,4 +132,4 @@ cd eie-gcp-poc/poc/pipeline-as-prompt
 
 ---
 
-*Previous: [Prompt as Pipeline](07-prompt-as-pipeline.md) · Back to [The full story](story.md)*
+*Previous: [Prompt as Pipeline](07-prompt-as-pipeline.md) · Back to [Home](./)*

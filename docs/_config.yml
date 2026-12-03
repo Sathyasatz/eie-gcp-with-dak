@@ -22,6 +22,7 @@ back_to_top_text: "Back to top"
 color_scheme: light
 
 aux_links:
+  "Home": "https://sathyasatz.github.io/eie-gcp-with-dak/"
   "Source on GitHub": "https://github.com/Sathyasatz/eie-gcp-with-dak"
 
 footer_content: "EIE Pitcrew · Synthetic data only · No real personal data"
