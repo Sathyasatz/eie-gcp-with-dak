@@ -341,7 +341,7 @@ h3.sub { margin: 30px 0 12px; font-size: 1.3rem; }
       <dt>The AI works</dt><dd><strong>Once</strong>, at build time</dd>
       <dt>It makes</dt><dd>One complete pipeline: Bronze, Silver, Gold, tests, docs</dd>
       <dt>Day by day</dt><dd>The pipeline runs on its own, no AI</dd></dl></div>
-    <div class="later"><span class="tagline">LATER · SAME POC</span><b>Prompt as Pipeline</b>
+    <div class="later"><span class="tagline">LATER · SAME POC · <a href="prompt-as-pipeline.html">ITS OWN PAGE</a></span><b>Prompt as Pipeline</b>
       <dl><dt>Who prompts</dt><dd>A business user, say an HR lead, in plain words</dd>
       <dt>The AI works</dt><dd><strong>Every time</strong>, at run time</dd>
       <dt>It makes</dt><dd>Only the answer table, straight from Bronze; no code</dd>
@@ -601,7 +601,7 @@ h3.sub { margin: 30px 0 12px; font-size: 1.3rem; }
     <li><b>It works out and saves the answer</b><span>Data Agent Kit's skills and BigQuery tools do the data engineering straight from Bronze: repeated swipes, time zones, unmatched badges. It saves one table, <code>gold_hr.attendance_compliance_by_prompt</code>, and leaves no code behind.</span></li>
     <li><b>We compare</b><span>With the pipeline's Gold table and the answer key. Then the same prompt runs again in a fresh session: same answer?</span></li>
   </ol>
-  <div class="callout">What it tests: can a business user get a trusted answer without data engineering, and did the agent handle the hard parts nobody asked for? <a href="07-prompt-as-pipeline.html">More on Prompt as Pipeline</a></div>
+  <div class="callout">What it tests: can a business user get a trusted answer without data engineering, and did the agent handle the hard parts nobody asked for? <a href="prompt-as-pipeline.html">The Prompt as Pipeline page</a></div>
 </section>
 
 <section class="sec" id="words">
@@ -626,20 +626,21 @@ h3.sub { margin: 30px 0 12px; font-size: 1.3rem; }
 <section class="sec" id="docs">
   <div class="sh"><h2>Docs</h2><p>The reference pages behind this design, in reading order.</p></div>
   <div class="cards docs">
+    <a class="card" href="prompt-as-pipeline.html" style="border:2px solid var(--you)"><span class="num" style="color:var(--you)">PAGE</span><h3>Prompt as Pipeline</h3><p>The other way, on its own page: a business user asks in plain words and gets one answer table, with nothing built.</p></a>
     <a class="card" href="01-data-agent-kit.html"><span class="num">01</span><h3>Data Agent Kit</h3><p>What Google's plugin gives the agent: skills and live tools for the data services.</p></a>
     <a class="card" href="02-gcp-data-services.html"><span class="num">02</span><h3>GCP Data Services</h3><p>Each Google Cloud data service in plain words, with the closest AWS name.</p></a>
     <a class="card" href="03-poc-plan.html"><span class="num">03</span><h3>POC Plan</h3><p>The one POC: the question, the sources and how it is judged.</p></a>
     <a class="card" href="04-setup-runbook.html"><span class="num">04</span><h3>Setup Runbook</h3><p>Every command to set up the project and the sources, in order.</p></a>
     <a class="card" href="05-standards.html"><span class="num">05</span><h3>Standards</h3><p>Naming, layout and rules for everything the agent builds.</p></a>
     <a class="card" href="06-pipeline-as-prompt.html"><span class="num">06</span><h3>Pipeline as Prompt</h3><p>The prompt itself, and what to check at each checkpoint.</p></a>
-    <a class="card" href="07-prompt-as-pipeline.html"><span class="num">07</span><h3>Prompt as Pipeline</h3><p>Later: a business user gets an answer table from one prompt.</p></a>
+    <a class="card" href="07-prompt-as-pipeline.html"><span class="num">07</span><h3>Prompt as Pipeline run sheet</h3><p>The exact prompt, the one-time setup and what to check. The full picture is on <span style="color:var(--accent)">its own page</span>.</p></a>
     <a class="card" href="08-implementation-plan.html"><span class="num">08</span><h3>Implementation Plan</h3><p>The order of work, who does what, and where it stands.</p></a>
   </div>
 </section>
 
 </main>
 
-<footer><div class="wrap">EIE Pitcrew · Pipeline as Prompt on Google Cloud · synthetic data only. <a href="#docs">Docs</a> · <a href="06-pipeline-as-prompt.html">Today's prompt</a></div></footer>
+<footer><div class="wrap">EIE Pitcrew · Pipeline as Prompt on Google Cloud · synthetic data only. <a href="#docs">Docs</a> · <a href="06-pipeline-as-prompt.html">Today's prompt</a> · <a href="prompt-as-pipeline.html">Prompt as Pipeline</a></div></footer>
 
 <script>
 (function () {

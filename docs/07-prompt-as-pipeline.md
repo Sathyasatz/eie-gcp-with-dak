@@ -9,6 +9,8 @@ nav_order: 8
 >
 > **Status: later.** It starts once the Pipeline as Prompt build (POC 1 and POC 2) is signed off, because it is scored against that pipeline's Gold table. The prompt is ready in `poc/prompt-as-pipeline/PROMPT.md`.
 
+> **This page is the POC run sheet.** The full picture, with how a run works, the guardrails and when to use which, is on its own page: [Prompt as Pipeline](prompt-as-pipeline.html).
+
 ## How it differs from Pipeline as Prompt
 
 | | **Pipeline as Prompt** (now) | **Prompt as Pipeline** (this page, later) |

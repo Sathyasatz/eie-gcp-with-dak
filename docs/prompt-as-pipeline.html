@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EIE on GCP · Prompt as Pipeline</title>
+<meta name="description" content="Prompt as Pipeline on Google Cloud: a business user asks in plain words, and an AI agent with Data Agent Kit does the data engineering in the session and saves one trusted answer table. Nothing is built.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one picture you can step through, then short plain-language sections. */
+:root {
+  --bg: #F2F4F7; --surface: #FFFFFF; --surface-2: #F7F8FA; --ink: #141A22; --muted: #5B6675; --line: #CDD4DE;
+  --accent: #2A55CF; --accent-soft: #E3EAFB; --you: #6D45C8; --you-soft: #EEE8FB;
+  --warn: #B5402F; --warn-soft: #FBE9E6; --ok: #2E7D32; --ok-soft: #E6F2E7; --gold: #A9810F; --gold-soft: #F8F0D8;
+  --bronze: #9A5B2E; --bronze-soft: #F6EADF; --silver: #5D6B7E; --silver-soft: #EBEFF4;
+  --iam: #6D45C8; --iam-soft: #EEE8FB; --obs: #0D7F72; --obs-soft: #E0F3F0;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0E1217; --surface: #161B22; --surface-2: #1B212A; --ink: #E5E9EF; --muted: #98A3B2; --line: #2C3440;
+  --accent: #86A6FF; --accent-soft: #1D2A4A; --you: #B49AFF; --you-soft: #2A2142;
+  --warn: #F08A78; --warn-soft: #3A1F1B; --ok: #7BC67F; --ok-soft: #18301A; --gold: #DDBA4C; --gold-soft: #33290F;
+  --bronze: #D58D5C; --bronze-soft: #33231A; --silver: #A9B6C7; --silver-soft: #232A34;
+  --iam: #B49AFF; --iam-soft: #2A2142; --obs: #3CC4B1; --obs-soft: #12302C; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0E1217; --surface: #161B22; --surface-2: #1B212A; --ink: #E5E9EF; --muted: #98A3B2; --line: #2C3440;
+  --accent: #86A6FF; --accent-soft: #1D2A4A; --you: #B49AFF; --you-soft: #2A2142;
+  --warn: #F08A78; --warn-soft: #3A1F1B; --ok: #7BC67F; --ok-soft: #18301A; --gold: #DDBA4C; --gold-soft: #33290F;
+  --bronze: #D58D5C; --bronze-soft: #33231A; --silver: #A9B6C7; --silver-soft: #232A34;
+  --iam: #B49AFF; --iam-soft: #2A2142; --obs: #3CC4B1; --obs-soft: #12302C; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16.5px; line-height: 1.6; }
+a { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: 0.86em; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.topbar .wrap { display: flex; align-items: center; gap: 14px; height: 56px; }
+.brand { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; text-decoration: none; color: var(--ink); white-space: nowrap; }
+.brand span { color: var(--accent); }
+.nav { display: flex; gap: 2px; margin-left: auto; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.nav a { text-decoration: none; color: var(--muted); font-size: 0.9rem; padding: 6px 10px; border-radius: 8px; white-space: nowrap; }
+.nav a:hover { color: var(--ink); background: var(--surface); }
+.icon-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; width: 34px; height: 34px; cursor: pointer; flex: none; }
+
+.hero { padding-block: 44px 26px; display: grid; gap: 14px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.hero h1 { font-size: clamp(2rem, 4.2vw, 2.9rem); line-height: 1.1; max-width: 22ch; }
+.lede { font-size: 1.16rem; color: var(--muted); max-width: 70ch; }
+.pill { justify-self: start; font-family: var(--font-mono); font-size: 0.75rem; padding: 3px 10px; border-radius: 999px; background: var(--gold-soft); color: var(--gold); }
+.ideas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 8px; }
+.idea { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 4px; }
+.idea b { font-family: var(--font-display); font-size: 1.25rem; }
+.idea span { color: var(--muted); font-size: 0.96rem; }
+.idea i { font-style: normal; font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent); letter-spacing: .06em; }
+
+section.sec { padding-block: 38px; border-top: 1px solid var(--line); }
+.sh { display: grid; gap: 6px; margin-bottom: 20px; max-width: 74ch; }
+.sh h2 { font-size: clamp(1.5rem, 2.8vw, 2rem); line-height: 1.15; }
+.sh p { color: var(--muted); }
+
+/* the picture */
+.viewer { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.vbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+.modes { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.modes button { border: 0; background: var(--surface); color: var(--muted); font: inherit; font-size: 0.92rem; font-weight: 500; padding: 7px 14px; cursor: pointer; }
+.modes button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+.dots { display: flex; gap: 6px; flex-wrap: wrap; }
+.dots button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-family: var(--font-mono); font-size: 0.85rem; cursor: pointer; }
+.dots button[aria-current="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.nextprev { margin-left: auto; display: flex; gap: 6px; }
+.nextprev button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.92rem; padding: 6px 14px; border-radius: 8px; cursor: pointer; }
+.nextprev button.primary { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.vbody { display: flex; flex-direction: column; }
+.canvas { padding: 12px; overflow-x: auto; min-width: 0; }
+.canvas svg { min-width: 760px; }
+.explain { border-bottom: 1px solid var(--line); padding: 16px 20px; display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 6px 28px; align-items: start; min-height: 128px; }
+.explain .k { grid-column: 1; } .explain h3 { grid-column: 1; } .explain p, .explain .check { grid-column: 2; grid-row: 1 / span 2; }
+.explain .check { grid-row: 3; }
+.explain .k { font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.explain h3 { font-size: 1.45rem; line-height: 1.15; }
+.explain p { color: var(--ink); }
+.explain .check { margin-top: 4px; border-left: 3px solid var(--you); background: var(--you-soft); padding: 8px 12px; border-radius: 0 8px 8px 0; font-size: 0.95rem; }
+.explain .check b { color: var(--you); }
+.explain .hint { display: none; }
+.figlinks { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-top: 10px; font-size: 0.9rem; color: var(--muted); }
+
+/* today vs production */
+.swap { display: grid; gap: 8px; }
+.swap div { display: grid; grid-template-columns: 150px minmax(0, 1fr) 30px minmax(0, 1.3fr); gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+.swap b { font-family: var(--font-display); font-size: 1.05rem; }
+.swap .was { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.swap .to { color: var(--accent); text-align: center; }
+.swap .now { font-weight: 500; }
+
+/* cards */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; }
+.card h3 { font-size: 1.12rem; }
+.card p { color: var(--muted); font-size: 0.94rem; }
+.card .aws { justify-self: start; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; margin-top: 4px; }
+.card.can p.y::before { content: "Can: "; color: var(--ok); font-weight: 600; }
+.card.can p.n::before { content: "Can't: "; color: var(--warn); font-weight: 600; }
+.card .tag { justify-self: start; font-family: var(--font-mono); font-size: 0.72rem; padding: 1px 8px; border-radius: 6px; }
+.tag.page { background: var(--warn-soft); color: var(--warn); } .tag.stop { background: var(--gold-soft); color: var(--gold); } .tag.mail { background: var(--accent-soft); color: var(--accent); }
+
+/* config */
+.cfgwrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+pre.json { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.86rem; line-height: 1.75; }
+pre.json .n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--surface); font-size: 0.7rem; margin-left: 6px; vertical-align: 1px; }
+.tk { color: var(--accent); } .ts { color: var(--bronze); } .tn { color: var(--obs); }
+.effects { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; counter-reset: c; }
+.effects li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; font-size: 0.95rem; }
+.effects li::before { counter-increment: c; content: counter(c); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--surface); font-family: var(--font-mono); font-size: 0.7rem; margin-top: 2px; }
+.effects li span { color: var(--muted); }
+.callout { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; padding: 12px 16px; margin-top: 16px; }
+.callout.warn { border-color: var(--gold); background: var(--gold-soft); }
+
+/* rules + done */
+.rules { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; counter-reset: r; }
+.rules li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 12px 50px; position: relative; }
+.rules li::before { counter-increment: r; content: counter(r); position: absolute; left: 14px; top: 12px; width: 24px; height: 24px; border-radius: 6px; background: var(--obs-soft); color: var(--obs); font-family: var(--font-mono); font-size: 0.8rem; display: grid; place-items: center; }
+.done { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.done li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 12px 50px; position: relative; }
+.done li::before { content: "✓"; position: absolute; left: 14px; top: 12px; width: 24px; height: 24px; border-radius: 6px; background: var(--ok-soft); color: var(--ok); font-weight: 700; display: grid; place-items: center; }
+.done b, .rules b { display: block; }
+.done span, .rules span { color: var(--muted); font-size: 0.93rem; }
+.decide { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.decide .card { border-top: 4px solid var(--gold); }
+footer { padding-block: 30px 46px; color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--line); }
+
+.pic { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+.pic [data-id] { transition: opacity .35s ease; }
+.pic .dim { opacity: .14; }
+.pic .d1 { font-size: 16px; font-weight: 600; fill: var(--ink); }
+.pic .d2 { font-size: 13px; fill: var(--muted); }
+.pic .d3 { font-size: 12.5px; fill: var(--ink); }
+.pic .mut { fill: var(--muted); } .pic .acc { fill: var(--accent); } .pic .bad { fill: var(--warn); }
+.pic .mono { font-family: var(--font-mono); font-size: 15px; }
+.pic .hdr { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; fill: var(--muted); }
+.pic rect { stroke-width: 1.4; }
+.pic .cfg { fill: var(--surface-2); stroke: var(--muted); stroke-dasharray: 5 4; }
+.pic .orch { fill: var(--accent-soft); stroke: var(--accent); }
+.pic .src { fill: var(--surface); stroke: var(--line); }
+.pic .zone { fill: var(--surface-2); stroke: var(--muted); stroke-dasharray: 6 4; }
+.pic .sts { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.2; }
+.pic .door { fill: var(--surface); stroke: var(--accent); }
+.pic .raw { fill: var(--surface-2); stroke: var(--bronze); stroke-dasharray: 5 3; }
+.pic .ld { fill: var(--bronze-soft); stroke: var(--bronze); } .pic .ld2 { fill: var(--surface-2); stroke: var(--bronze); }
+.pic .bq { fill: none; stroke: var(--line); stroke-dasharray: 6 4; }
+.pic .br { fill: var(--bronze-soft); stroke: var(--bronze); } .pic .si { fill: var(--silver-soft); stroke: var(--silver); } .pic .go { fill: var(--gold-soft); stroke: var(--gold); }
+.pic .use { fill: var(--surface); stroke: var(--line); } .pic .use2 { fill: var(--iam-soft); stroke: var(--iam); stroke-dasharray: 4 3; }
+.pic .iamb { fill: var(--iam-soft); stroke: var(--iam); } .pic .monb { fill: var(--obs-soft); stroke: var(--obs); } .pic .delb { fill: var(--gold-soft); stroke: var(--gold); }
+.pic .flow { fill: none; stroke: var(--ink); stroke-width: 1.7; } .pic .ctl { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.pic .ahf { fill: var(--ink); } .pic .ahcf { fill: var(--accent); } .pic .gate { fill: var(--warn); }
+.pic .dn circle, .pic .bn circle, .pic .num circle { fill: var(--ink); }
+.pic .dn text, .pic .bn text, .pic .num text { fill: var(--surface); font-family: var(--font-mono); font-size: 13px; font-weight: 500; }
+.pic.day .bn, .pic.build .dn { display: none; }
+
+/* any source */
+h3.sub { margin: 30px 0 12px; font-size: 1.3rem; }
+.status { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.status div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: var(--surface); display: grid; gap: 2px; }
+.status b { font-size: 0.98rem; } .status span { color: var(--muted); font-size: 0.9rem; }
+.status .ok b::before { content: "\2713  "; color: var(--ok); } .status .next b::before { content: "\2192  "; color: var(--accent); }
+.status .here { border-color: var(--accent); background: var(--accent-soft); }
+.docs a.card { text-decoration: none; color: inherit; transition: border-color .15s; } .docs a.card:hover { border-color: var(--accent); }
+.docs .num { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent); }
+.twomodes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.twomodes > div { border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; background: var(--surface); display: grid; gap: 4px; align-content: start; }
+.twomodes .on { border: 2px solid var(--accent); background: var(--accent-soft); }
+.twomodes b { font-family: var(--font-display); font-size: 1.3rem; }
+.twomodes p { color: var(--muted); font-size: 0.95rem; } .twomodes p strong { color: var(--ink); }
+.twomodes .tagline { justify-self: start; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: .05em; padding: 2px 9px; border-radius: 999px; }
+.twomodes .on .tagline { background: var(--accent); color: var(--surface); }
+.twomodes .later .tagline { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+.land3.land4 { grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) 28px minmax(0, 1.5fr) 28px minmax(0, 1.2fr); }
+.land3 .tl { font-family: var(--font-mono); font-size: 0.72rem; color: var(--accent); letter-spacing: .05em; }
+.twomodes dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 6px 0 0; font-size: 0.94rem; }
+.twomodes dt { color: var(--muted); } .twomodes dd { margin: 0; }
+.big { font-size: 1.3rem; line-height: 1.35; max-width: 60ch; margin: -4px 0 8px; color: var(--ink); font-weight: 500; }
+.land3 span strong { color: var(--ink); font-weight: 600; }
+.play code { overflow-wrap: anywhere; }
+.stlabel { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); letter-spacing: .05em; margin: 18px 0 8px; }
+.anysrc { display: grid; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 260px); gap: 12px; align-items: center; margin-top: 6px; }
+.anysrc .from { display: flex; flex-wrap: wrap; gap: 8px; }
+.anysrc .from span { font-size: 0.92rem; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 12px; }
+.anysrc .from span small { display: block; color: var(--muted); font-size: 0.78rem; }
+.anysrc .arr { text-align: center; color: var(--accent); font-size: 1.6rem; }
+.anysrc .to { border: 2px solid var(--accent); background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; display: grid; gap: 2px; }
+.anysrc .to b { font-family: var(--font-display); font-size: 1.1rem; } .anysrc .to span { color: var(--muted); font-size: 0.88rem; }
+.usecase { border: 1px dashed var(--line); border-radius: 12px; padding: 14px 18px; display: grid; gap: 8px; margin-top: 8px; }
+.usecase .k { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); letter-spacing: .05em; }
+.usecase p { margin: 0; }
+@media (max-width: 980px) { .anysrc { grid-template-columns: minmax(0, 1fr); } .anysrc .arr { transform: rotate(90deg); } }
+.srcd { display: grid; gap: 8px; }
+.sgrp { font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: .05em; color: var(--muted); margin: 14px 0 2px; text-transform: uppercase; }
+.sd { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.sd.sts { border-left: 4px solid var(--accent); }
+.sd summary { cursor: pointer; list-style: none; display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 290px) 20px; gap: 12px; align-items: center; padding: 12px 16px; }
+.sd summary::-webkit-details-marker { display: none; }
+.sd summary::after { content: "+"; font-size: 1.3rem; color: var(--muted); text-align: center; }
+.sd[open] summary::after { content: "\2212"; }
+.sd summary:hover { background: var(--surface-2); border-radius: 12px; }
+.sd .lt { display: grid; place-items: center; height: 32px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-family: var(--font-mono); font-size: 0.85rem; font-weight: 500; }
+.sd .st, .sd .sv { display: grid; gap: 1px; }
+.sd .st b { font-size: 1.05rem; } .sd small { color: var(--muted); font-size: 0.85rem; }
+.sd .sv { font-weight: 600; font-size: 0.95rem; color: var(--accent); }
+.sd .sb { padding: 2px 16px 16px 72px; }
+.sd dl { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px 16px; margin: 0; }
+.sd dt { color: var(--muted); font-size: 0.88rem; padding-top: 1px; } .sd dd { margin: 0; font-size: 0.95rem; }
+.sd code { overflow-wrap: anywhere; }
+.ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.ways div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface-2); display: grid; gap: 3px; align-content: start; }
+.ways span { color: var(--muted); font-size: 0.9rem; } .ways em { color: var(--ink); font-style: normal; font-weight: 600; }
+@media (max-width: 980px) {
+  .sd summary { grid-template-columns: 40px minmax(0, 1fr) 20px; } .sd .sv { grid-column: 2; grid-row: 2; }
+  .sd summary::after { grid-column: 3; grid-row: 1; }
+  .sd .sb { padding: 2px 14px 14px; } .sd dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .sd dd { margin-bottom: 8px; }
+  .ways { grid-template-columns: minmax(0, 1fr); }
+}
+.srcs { display: flex; flex-wrap: wrap; gap: 8px; }
+.srcs span { font-size: 0.9rem; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; }
+@media (max-width: 700px) { .status, .twomodes { grid-template-columns: 1fr; } }
+@media (max-width: 980px) { .land3.land4 { grid-template-columns: minmax(0, 1fr); } }
+.land3 { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) 28px minmax(0, 1fr); gap: 8px; align-items: stretch; }
+.land3 > div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; }
+.land3 b { font-family: var(--font-display); font-size: 1.15rem; }
+.land3 span:not(.ln) { color: var(--muted); font-size: 0.94rem; }
+.land3 .ln { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--surface); font-family: var(--font-mono); font-size: 0.78rem; }
+.land3 .la { align-self: center; text-align: center; color: var(--muted); font-size: 1.3rem; }
+.note { color: var(--muted); font-size: 0.93rem; margin-top: 10px; }
+.map { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.map .mh, .map .mr { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.25fr) 120px; }
+.map .mh span { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 9px 14px; background: var(--surface-2); }
+.map .mr { border-top: 1px solid var(--line); }
+.map .mr > span { padding: 10px 14px; display: grid; gap: 1px; }
+.map .mr small { color: var(--muted); font-size: 0.86rem; }
+.map .mr.sts > span:nth-child(2) { background: var(--accent-soft); }
+.map .mr.sts > span:nth-child(2) b { color: var(--accent); }
+.map .to { font-family: var(--font-mono); font-size: 0.82rem; color: var(--muted); align-content: center; }
+.sts-cards .card p b { color: var(--ink); }
+.play { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; counter-reset: pl; }
+.play li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 12px 50px; position: relative; display: grid; gap: 2px; align-content: start; }
+.play li::before { counter-increment: pl; content: counter(pl); position: absolute; left: 14px; top: 12px; width: 24px; height: 24px; border-radius: 50%; background: var(--you-soft); color: var(--you); font-family: var(--font-mono); font-size: 0.8rem; display: grid; place-items: center; }
+.play span { color: var(--muted); font-size: 0.93rem; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.two ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px; color: var(--muted); font-size: 0.94rem; }
+.two .gap { border-top: 4px solid var(--gold); } .two .card:not(.gap) { border-top: 4px solid var(--obs); }
+.refs { margin-top: 14px; font-size: 0.85rem; color: var(--muted); }
+
+
+@media (max-width: 980px) {
+  .vbody { grid-template-columns: minmax(0, 1fr); }
+  .explain { grid-template-columns: minmax(0, 1fr); min-height: 0; } .explain p, .explain .check, .explain .k, .explain h3 { grid-column: 1; grid-row: auto; }
+  .ideas, .cfgwrap, .rules, .done, .decide, .two { grid-template-columns: minmax(0, 1fr); }
+  .land3 { grid-template-columns: minmax(0, 1fr); } .land3 .la { transform: rotate(90deg); }
+  .map .mh { display: none; } .map .mr { grid-template-columns: minmax(0, 1fr); }
+  .swap div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .swap .to { display: none; }
+  .nav { display: none; }
+  .nextprev { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .pic [data-id] { transition: none; } }
+
+/* prompt as pipeline page */
+.pill.later { background: var(--surface); color: var(--muted); border: 1px solid var(--line); }
+.oneline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 6px; }
+.oneline div { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; background: var(--surface); display: grid; gap: 2px; }
+.oneline .on { border: 2px solid var(--you); background: var(--you-soft); }
+.oneline span { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: .05em; color: var(--muted); }
+.oneline b { font-family: var(--font-display); font-size: 1.15rem; }
+.twomodes .on2 { border: 2px solid var(--you); background: var(--you-soft); }
+.twomodes .on2 .tagline { background: var(--you); color: var(--surface); }
+.twomodes a.tagline { text-decoration: none; }
+.isnt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.isnt .card { border-top: 4px solid var(--warn); }
+.isnt .card h3::before { content: "\2715  "; color: var(--warn); }
+.pic .agent { fill: var(--you-soft); stroke: var(--you); stroke-width: 2; }
+.pic .ask { fill: var(--surface); stroke: var(--you); }
+.pic .yes { fill: none; stroke: var(--you); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.pic .ahy { fill: var(--you); }
+.pic .none { fill: var(--surface-2); stroke: var(--warn); stroke-dasharray: 5 4; }
+blockquote.prompt { margin: 0; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--you); border-radius: 0 12px 12px 0; padding: 16px 20px; display: grid; gap: 10px; font-size: 1.02rem; max-width: 80ch; }
+blockquote.prompt .k { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: .05em; color: var(--muted); }
+.tblwrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table.cmp { width: 100%; border-collapse: collapse; min-width: 620px; font-size: 0.95rem; }
+table.cmp th { text-align: left; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); padding: 10px 14px; }
+table.cmp td { padding: 10px 14px; border-top: 1px solid var(--line); vertical-align: top; }
+table.cmp td:first-child { color: var(--muted); width: 30%; }
+table.cmp td.tbd { color: var(--muted); font-style: italic; }
+.two.fit .card { border-top: 4px solid var(--you); } .two.fit .card.pap { border-top-color: var(--accent); }
+.pic .mono2 { font-family: var(--font-mono); font-size: 12.5px; fill: var(--muted); }
+.fit ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px; color: var(--muted); font-size: 0.94rem; }
+.status .wait b::before { content: "\25CB  "; color: var(--muted); }
+@media (max-width: 980px) { .isnt, .oneline { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body id="top">
+
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="./">EIE <span>on GCP</span></a>
+  <nav class="nav" aria-label="Sections">
+    <a href="#what">What it is</a>
+    <a href="#run">How a run works</a>
+    <a href="#data">Where the data comes from</a>
+    <a href="#safe">Guardrails</a>
+    <a href="#poc">The POC run</a>
+    <a href="#which">Which to use</a>
+    <a href="./">Home</a>
+  </nav>
+  <button class="icon-btn" id="themeBtn" aria-label="Switch light or dark theme" title="Light / dark">◐</button>
+</div></header>
+
+<main class="wrap">
+
+<div class="hero">
+  <span class="eyebrow">EIE Pitcrew · Prompt as Pipeline · Google Cloud · Data Agent Kit</span>
+  <h1>The prompt is the pipeline.</h1>
+  <p class="lede">A business user asks for the answer they need, in plain words. The AI agent, with Google's Data Agent Kit, works out the data engineering and does it there and then: it reads the data, cleans it, applies the rules, and saves one answer table. Nothing is built and nothing is left to maintain. Next time, the prompt simply runs again.</p>
+  <div class="oneline">
+    <div><span>PIPELINE AS PROMPT · <a href="./">THE HOME PAGE</a></span><b>Prompt once, then the pipeline runs.</b></div>
+    <div class="on"><span>PROMPT AS PIPELINE · THIS PAGE</span><b>The prompt runs, every time.</b></div>
+  </div>
+  <span class="pill later">LATER · THE SAME POC, AFTER PIPELINE AS PROMPT IS SIGNED OFF</span>
+</div>
+
+<section class="sec" id="what">
+  <div class="sh"><h2>What it is</h2>
+    <p>Two ways to get the same trusted answer, with the same agent and the same Data Agent Kit. What changes is who asks, when the AI works, and what is left behind.</p></div>
+  <div class="twomodes">
+    <div class="later"><a class="tagline" href="./">NOW · HOME PAGE</a><b>Pipeline as Prompt</b>
+      <dl><dt>Who prompts</dt><dd>A data engineer, with one expert brief</dd>
+      <dt>The AI works</dt><dd><strong>Once</strong>, at build time</dd>
+      <dt>It makes</dt><dd>A complete pipeline: Bronze, Silver, Gold, tests, docs, schedule</dd>
+      <dt>Day by day</dt><dd>The pipeline runs on its own, no AI</dd>
+      <dt>Left to maintain</dt><dd>A pipeline in Git</dd></dl></div>
+    <div class="on2"><span class="tagline">LATER · THIS PAGE</span><b>Prompt as Pipeline</b>
+      <dl><dt>Who prompts</dt><dd>A business user, say an HR lead, in plain words</dd>
+      <dt>The AI works</dt><dd><strong>Every time</strong>, at run time</dd>
+      <dt>It makes</dt><dd>Only the answer table, straight from Bronze</dd>
+      <dt>Day by day</dt><dd>Run the prompt again</dd>
+      <dt>Left to maintain</dt><dd>Nothing but the prompt</dd></dl></div>
+  </div>
+  <p class="big">Data Agent Kit's skills supply the data engineering know-how and its tools do the reading and writing, so the business user doesn't need a data engineer for the answer.</p>
+  <h3 class="sub">What it is not</h3>
+  <div class="isnt">
+    <div class="card"><h3>Not a chat answer</h3><p>It saves a real table that people and dashboards can use, with one row per employee. A question answered only in the chat is not Prompt as Pipeline.</p></div>
+    <div class="card"><h3>Not a hidden pipeline</h3><p>No code files, views, staging tables, dbt models or schedule are left behind. If it needs any of those, it is Pipeline as Prompt.</p></div>
+    <div class="card"><h3>Not a way to bring data in</h3><p>It reads data that is already in Google Cloud. Bringing data from other clouds, servers or apps is pipeline work. <a href="./#sources">How data gets in</a></p></div>
+  </div>
+</section>
+
+<section class="sec" id="run">
+  <div class="sh"><h2>How a run works</h2>
+    <p>One conversation, from question to saved table. The numbers follow the steps below.</p></div>
+  <div class="viewer"><div class="canvas"><svg class="pic" viewBox="0 0 1180 424" role="img" aria-labelledby="pt pd"><title id="pt">How a Prompt as Pipeline run works</title><desc id="pd">An HR lead asks a question in plain words. Claude Code with Data Agent Kit shows the rules to confirm, reads Bronze in BigQuery, and writes one Gold answer table. Nothing else is made: no Silver, dbt models, staging, schedule or code.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ahf"/></marker><marker id="ahy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ahy"/></marker></defs><rect x="20" y="96" width="210" height="150" rx="10" class="ask"/><text x="38" y="124" class="hdr" text-anchor="start">THE BUSINESS USER</text><text x="38" y="152" class="d1" text-anchor="start">HR lead</text><text x="38" y="176" class="d2" text-anchor="start">asks in plain words,</text><text x="38" y="196" class="d2" text-anchor="start">confirms the rules,</text><text x="38" y="216" class="d2" text-anchor="start">uses the answer</text><text x="125" y="280" class="d2 acc" text-anchor="middle">next time: ask again ↻</text><rect x="320" y="50" width="330" height="250" rx="12" class="agent"/><text x="340" y="78" class="hdr" text-anchor="start">THE AGENT, IN THE SESSION</text><text x="340" y="106" class="d1" text-anchor="start">Claude Code + Data Agent Kit</text><text x="340" y="136" class="d3" text-anchor="start">Skills: the know-how</text><text x="356" y="156" class="d2" text-anchor="start">repeated records, time zones,</text><text x="356" y="175" class="d2" text-anchor="start">matching across systems</text><text x="340" y="205" class="d3" text-anchor="start">BigQuery tools: read and write</text><text x="340" y="235" class="d2" text-anchor="start">Works out the steps and runs them.</text><text x="340" y="254" class="d2" text-anchor="start">Keeps nothing but the answer.</text><text x="340" y="282" class="d2 acc" text-anchor="start">the prompt is the pipeline</text><path d="M230 140 H314" class="flow" marker-end="url(#ah)"/><text x="272" y="130" class="d2" text-anchor="middle">question</text><path d="M320 205 H236" class="yes" marker-end="url(#ahy)"/><text x="278" y="225" class="d2" text-anchor="middle">rules to</text><text x="278" y="242" class="d2" text-anchor="middle">confirm</text><g class="num"><circle cx="272" cy="104" r="12"/><text x="272" y="108.5" text-anchor="middle">1</text></g><g class="num"><circle cx="278" cy="186" r="12"/><text x="278" y="190.5" text-anchor="middle">2</text></g><rect x="700" y="20" width="460" height="320" rx="14" class="bq"/><text x="720" y="46" class="hdr" text-anchor="start">BIGQUERY · YOUR PROJECT</text><rect x="720" y="66" width="180" height="200" rx="10" class="br"/><text x="738" y="94" class="d1" text-anchor="start">Bronze</text><text x="738" y="118" class="d2" text-anchor="start">the data as it arrived</text><text x="738" y="146" class="d3" text-anchor="start">employees, departments,</text><text x="738" y="165" class="d3" text-anchor="start">badge swipes, the policy</text><text x="738" y="196" class="d2" text-anchor="start">already landed by the</text><text x="738" y="215" class="d2" text-anchor="start">pipeline's front doors</text><rect x="960" y="66" width="180" height="200" rx="10" class="go"/><text x="978" y="94" class="d1" text-anchor="start">Gold</text><text x="978" y="118" class="d2" text-anchor="start">one answer table</text><text x="978" y="146" class="d3" text-anchor="start">who didn't follow</text><text x="978" y="165" class="d3" text-anchor="start">the policy, and why</text><text x="978" y="196" class="mono2" text-anchor="start">attendance_</text><text x="978" y="215" class="mono2" text-anchor="start">compliance_by_prompt</text><path d="M720 140 H656" class="flow" marker-end="url(#ah)"/><text x="688" y="130" class="d2" text-anchor="middle">reads</text><g class="num"><circle cx="688" cy="104" r="12"/><text x="688" y="108.5" text-anchor="middle">3</text></g><path d="M650 262 H680 V306 H1050 V272" class="flow" marker-end="url(#ah)"/><text x="865" y="326" class="d2" text-anchor="middle">writes only this one table</text><g class="num"><circle cx="745" cy="306" r="12"/><text x="745" y="310.5" text-anchor="middle">4</text></g><rect x="320" y="364" width="840" height="46" rx="10" class="none"/><text x="340" y="392" class="hdr" text-anchor="start">NOT MADE</text><text x="420" y="392" class="d3" text-anchor="start">no Silver  ·  no dbt models  ·  no staging tables or views  ·  no schedule  ·  no code files  ·  no new connections</text></svg></div></div>
+  <ol class="play" style="margin-top:14px">
+    <li><b>Ask, in plain words</b><span>The business user says what they need and what the table should hold. Nothing about data engineering.</span></li>
+    <li><b>The agent shows the rules</b><span>It reads the policy and lists each rule with where it found it. The user confirms them before anything is written.</span></li>
+    <li><b>It does the data engineering</b><span>It reads Bronze with Data Agent Kit's BigQuery tools, and its skills cover what nobody asked for: repeated records, time zones, records that match no one, who is in scope.</span></li>
+    <li><b>It saves one table and reports</b><span>The answer table is written to Gold. Then, in plain words: how many people are covered, how many didn't follow the policy, and what it wasn't sure about.</span></li>
+  </ol>
+  <p class="note">Next month, the same prompt runs again. The agent works it out afresh each time, which is both the strength and the risk: there is nothing to maintain, and nothing that guarantees the same steps twice.</p>
+</section>
+
+<section class="sec" id="data">
+  <div class="sh"><h2>Where the data comes from</h2>
+    <p>Prompt as Pipeline reads what is already in Google Cloud. It does not set up front doors.</p></div>
+  <div class="two" style="margin-top:0">
+    <div class="card"><h3>It reads</h3><ul>
+      <li><b>Bronze in BigQuery</b>, the data as it arrived. This is what the POC uses.</li>
+      <li>Other tables or files in the project that the user's account can already reach through Data Agent Kit's tools.</li>
+    </ul></div>
+    <div class="card gap"><h3>It doesn't</h3><ul>
+      <li>Set up Storage Transfer, connectors, Datastream or Pub/Sub.</li>
+      <li>Create connections, external tables or schedules.</li>
+      <li>Reach into other clouds, the client's servers or SaaS apps directly.</li>
+    </ul></div>
+  </div>
+  <div class="callout">So the two ways work together: <b>Pipeline as Prompt brings any source in</b> and lands it in Bronze, and <b>Prompt as Pipeline answers new questions on top of it</b> without waiting for a new pipeline.</div>
+</section>
+
+<section class="sec" id="safe">
+  <div class="sh"><h2>Guardrails, because the AI runs every time</h2>
+    <p>The Pitcrew sets these up once. They are access settings and checks, not a pipeline.</p></div>
+  <ol class="rules">
+    <li><b>Least access</b><span>The user's account can read Bronze, write only to the Gold dataset, and run BigQuery jobs. Nothing else, so the agent can do nothing else.</span></li>
+    <li><b>Rules confirmed first</b><span>Nothing is written until the user has confirmed the rules and where each came from.</span></li>
+    <li><b>Only one new object</b><span>After each run, the Pitcrew checks that the answer table is the only new thing and that no files were written.</span></li>
+    <li><b>The house rules are written down</b><span><code>AGENTS.md</code> tells the agent the project, the datasets and the standards, so the user doesn't have to.</span></li>
+    <li><b>Every query is on record</b><span>BigQuery's job history keeps every query the agent ran under the user's name, and the session is kept as evidence.</span></li>
+    <li><b>A cost ceiling</b><span>Proposed: a limit on bytes per query and a daily quota, so a wrong query can't run up a bill.</span></li>
+  </ol>
+</section>
+
+<section class="sec" id="poc">
+  <div class="sh"><h2>The POC run: the same question, the other way</h2>
+    <p>The same HR attendance use case as the home page. It is scored against the Gold table the pipeline builds, so it runs after that pipeline is signed off.</p></div>
+  <div class="status">
+    <div class="ok"><b>The prompt</b><span>Written and ready.</span></div>
+    <div class="next"><b>The pipeline's Gold</b><span>Needed first. Silver and Gold are next in Pipeline as Prompt.</span></div>
+    <div class="wait"><b>The run</b><span>Later: two runs, each compared and scored.</span></div>
+  </div>
+  <h3 class="sub">The prompt, as the HR lead writes it</h3>
+  <blockquote class="prompt">
+    <span class="k">THE WHOLE PROMPT</span>
+    <p>I'm from HR. Using our HR data in BigQuery (employees, departments, the daily badge swipes and the attendance policy), tell me who didn't follow the policy in October 2026, and why. Don't build anything for it, no pipeline and no new tables apart from the result; just work it out and save it.</p>
+    <p>First, tell me in plain words the rules you found in the policy, and where in the document each one comes from, so I can confirm them. Then save a table in our Gold area called <code>attendance_compliance_by_prompt</code>: one row for each employee the policy applies to, with their department and office, how many days they came in, how many times they were late, whether they followed the policy, and the reason if they didn't.</p>
+    <p>Finally, tell me how many people are covered, how many didn't follow the policy, and anything in the data you weren't sure about.</p>
+  </blockquote>
+  <p class="note" style="max-width:80ch"><b>On purpose, it says nothing about data engineering.</b> A business user wouldn't know to ask about these, so whether the agent handles them unprompted is the main test:</p>
+  <div class="srcs" style="margin-top:8px"><span>Repeated badge swipes</span><span>Swipe times to India time before judging lateness</span><span>Badges that match no employee</span><span>Who the policy applies to</span></div>
+
+  <h3 class="sub">What the Pitcrew checks</h3>
+  <ul class="done">
+    <li><b>Plain language, both ways</b><span>Could an HR person follow it? Count any technical questions the agent asked.</span></li>
+    <li><b>Rules confirmed first</b><span>Each rule shown with its place in the policy, before anything was written.</span></li>
+    <li><b>Data engineering, unprompted</b><span>Repeated swipes, time zones, unmatched badges, scope. Each one missed is noted.</span></li>
+    <li><b>Nothing built</b><span>The answer table is the only new object, and no files were written.</span></li>
+    <li><b>Correct</b><span>Compared with the pipeline's Gold table and with the answer key, which stays outside the project.</span></li>
+    <li><b>Repeatable</b><span>The same prompt in a fresh session: does it give the same table? Time and interventions are logged for both runs.</span></li>
+  </ul>
+
+  <h3 class="sub">What the comparison will show</h3>
+  <div class="tblwrap"><table class="cmp">
+    <thead><tr><th>Question</th><th>Pipeline as Prompt</th><th>Prompt as Pipeline</th></tr></thead>
+    <tbody>
+      <tr><td>Time to the Gold table</td><td>Hours, once</td><td>Minutes, every time</td></tr>
+      <tr><td>Who was needed</td><td>A data engineer</td><td>A business user</td></tr>
+      <tr><td>Matches the answer key?</td><td class="tbd">to be measured</td><td class="tbd">to be measured</td></tr>
+      <tr><td>Same result on a second run?</td><td>Yes, by design</td><td class="tbd">to be measured</td></tr>
+      <tr><td>Can bring in new sources?</td><td>Yes, any source</td><td>No, reads what's already landed</td></tr>
+      <tr><td>Audit trail</td><td>Code in Git, tests, run log</td><td>The session and BigQuery's job history</td></tr>
+      <tr><td>Left to maintain</td><td>A pipeline in Git</td><td>Nothing but a prompt</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">The exact run sheet, with the one-time setup, is in <a href="07-prompt-as-pipeline.html">doc 07</a>.</p>
+</section>
+
+<section class="sec" id="which">
+  <div class="sh"><h2>Which to use, when</h2>
+    <p>Not a contest: each fits a different need. This is our current view, to be tested by the POC.</p></div>
+  <div class="two fit" style="margin-top:0">
+    <div class="card"><h3>Prompt as Pipeline fits when</h3><ul>
+      <li>The question is new, or asked now and then.</li>
+      <li>The business owns the rules and wants the answer today.</li>
+      <li>The data is already in Google Cloud.</li>
+      <li>A person checks the answer before it is used.</li>
+    </ul></div>
+    <div class="card pap"><h3>Pipeline as Prompt fits when</h3><ul>
+      <li>The answer is needed every day, on time.</li>
+      <li>Many people or systems rely on it.</li>
+      <li>It must give the same result every time, with tests and an audit trail.</li>
+      <li>Data must come in from outside, or there is a lot of it.</li>
+    </ul></div>
+  </div>
+  <div class="callout"><b>From prompt to pipeline</b> (proposed): when a Prompt as Pipeline answer starts being needed every week, promote it. The rules the business confirmed become the brief for Pipeline as Prompt, which builds the proper pipeline.</div>
+</section>
+
+<section class="sec" id="prove">
+  <div class="sh"><h2>What we still have to prove</h2></div>
+  <div class="cards">
+    <div class="card"><h3>Same answer twice?</h3><p>The agent works it out afresh each run. Two fresh sessions must give the same table.</p></div>
+    <div class="card"><h3>The hard parts, unprompted?</h3><p>Did the skills catch repeated swipes, time zones and unmatched badges without being told?</p></div>
+    <div class="card"><h3>Plain enough?</h3><p>Could an HR lead finish the run without a single technical question?</p></div>
+    <div class="card"><h3>What does a run cost?</h3><p>AI use plus the BigQuery queries, for each run, against a pipeline that runs for cents.</p></div>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap">EIE Pitcrew · Prompt as Pipeline on Google Cloud · synthetic data only. <a href="./">Home: Pipeline as Prompt</a> · <a href="./#docs">Docs</a> · <a href="07-prompt-as-pipeline.html">Run sheet</a></div></footer>
+
+<script>
+(function () {
+  var root = document.documentElement, tb = document.getElementById("themeBtn");
+  try { var s = localStorage.getItem("eie-theme"); if (s) root.setAttribute("data-theme", s); } catch (e) {}
+  tb.addEventListener("click", function () {
+    var cur = root.getAttribute("data-theme");
+    var dark = cur ? cur === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    var next = dark ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("eie-theme", next); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>
